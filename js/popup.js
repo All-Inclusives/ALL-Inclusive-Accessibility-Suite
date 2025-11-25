@@ -115,6 +115,16 @@ class AccessibilityPopup {
             this.updateBigCursorColor(e.target.value);
         });
 
+        // Taille du curseur agrandi
+        document.getElementById('bigCursorSizeSlider').addEventListener('input', (e) => {
+            this.updateBigCursorSize(e.target.value);
+        });
+
+        // Couleur de l'indicateur de focus
+        document.getElementById('focusIndicatorColor').addEventListener('input', (e) => {
+            this.updateFocusIndicatorColor(e.target.value);
+        });
+
         // Taille de police
         document.getElementById('fontSizeSlider').addEventListener('input', (e) => {
             this.updateFontSize(e.target.value);
@@ -195,6 +205,20 @@ class AccessibilityPopup {
             chrome.runtime.openOptionsPage();
         });
     }
+    setupImportExportListeners() {
+        const importBtn = document.getElementById('importBtn');
+        const importFile = document.getElementById('importFile');
+        const exportSettingsBtn = document.getElementById('exportSettings');
+
+        importBtn.addEventListener('click', () => {
+            importFile.click(); // Trigger the hidden file input
+        });
+
+        importFile.addEventListener('change', (event) => this.importSettings(event));
+        exportSettingsBtn.addEventListener('click', () => this.exportSettings());
+    }
+
+
 
     populateFontSelector() {
         const fontSelector = document.getElementById('fontSelector');
@@ -292,6 +316,25 @@ class AccessibilityPopup {
         this.applySetting('bigCursorColor', color);
     }
 
+    updateBigCursorSize(size) {
+        const value = parseInt(size, 10);
+        let sizeLabel = 'Normal';
+        if (value === 2) {
+            sizeLabel = 'Grand';
+        } else if (value === 3) {
+            sizeLabel = 'Très Grand';
+        }
+
+        document.getElementById('bigCursorSizeValue').textContent = sizeLabel;
+        this.currentSettings.mobility.bigCursor.size = value;
+        this.applySetting('bigCursorSize', value);
+    }
+
+    updateFocusIndicatorColor(color) {
+        this.currentSettings.mobility.focusIndicator.color = color;
+        this.applySetting('focusIndicatorColor', color);
+    }
+
 
     updateFontSize(size) {
         const percentage = Math.round(size * 100);
@@ -346,6 +389,7 @@ class AccessibilityPopup {
             'readingGuideOpacity': 'reading.readingGuide.opacity',
             'bigCursor': 'mobility.bigCursor.enabled',
             'bigCursorColor': 'mobility.bigCursor.color',
+            'bigCursorSize': 'mobility.bigCursor.size',
             'focusIndicator': 'mobility.focusIndicator.enabled',
             'focusIndicatorColor': 'mobility.focusIndicator.color',
             'focusIndicatorWidth': 'mobility.focusIndicator.width',
@@ -378,6 +422,55 @@ class AccessibilityPopup {
                 }
             }
         }
+    }
+
+    exportSettings() {
+        console.log('Exporting settings...');
+        // Use a deep copy of currentSettings to be safe
+        const settingsToExport = JSON.stringify(this.currentSettings, null, 2);
+        const blob = new Blob([settingsToExport], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'webyes-settings.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        console.log('Settings exported.');
+    }
+
+    importSettings(event) {
+        const file = event.target.files[0];
+        if (!file) {
+            console.log('No file selected for import.');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const importedSettings = JSON.parse(e.target.result);
+                console.log('Successfully parsed imported settings:', importedSettings);
+
+                // Basic validation could be added here to check if the structure is correct
+
+                this.currentSettings = importedSettings;
+                await this.saveSettings();
+                this.updateUI();
+                await this.applyAllSettings();
+                alert('Profil importé avec succès !');
+
+            } catch (error) {
+                console.error('Error parsing or applying imported settings:', error);
+                alert('Erreur : Le fichier de profil est invalide ou corrompu.');
+            }
+        };
+        reader.readAsText(file);
+
+        // Reset the file input so the 'change' event fires again for the same file
+        event.target.value = '';
     }
 
     setNestedProperty(obj, path, value) {
@@ -446,6 +539,13 @@ class AccessibilityPopup {
         await this.saveSettings();
     }
 
+    updateFocusIndicatorWidth(width) {
+        const value = parseInt(width, 10);
+        document.getElementById('focusIndicatorWidthValue').textContent = `${value}px`;
+        this.currentSettings.mobility.focusIndicator.width = value;
+        this.applySetting('focusIndicatorWidth', value);
+    }
+
     async applyAllSettings() {
         await this.sendMessageToContentScript({
             action: 'applyAllSettings',
@@ -477,14 +577,20 @@ class AccessibilityPopup {
         this.updateFontSize(settings.vision.fontSize);
 
         // Contraste
+        document.querySelectorAll('.contrast-btn').forEach(btn => btn.classList.remove('active'));
         document.querySelector(`[data-contrast="${settings.vision.contrast}"]`)?.classList.add('active');
 
         // Saturation
+        document.querySelectorAll('.saturation-btn').forEach(btn => btn.classList.remove('active'));
         document.querySelector(`[data-saturation="${settings.vision.saturation}"]`)?.classList.add('active');
 
         // Font Family
         const currentFont = settings.reading.fontFamily;
         let fontButtonFound = false;
+
+        document.querySelectorAll('.font-selection-group button').forEach(btn => {
+            btn.classList.remove('active');
+        });
 
         document.querySelectorAll('.font-selection-group button').forEach(btn => {
             if (btn.dataset.font === currentFont) {
@@ -532,9 +638,11 @@ class AccessibilityPopup {
         this.updateReadingGuideHeight(readingGuideSettings.height);
         this.updateReadingGuideOpacity(readingGuideSettings.opacity);
 
-        const bigCursorSettings = settings.mobility.bigCursor || { enabled: false, color: '#000000' };
+        const bigCursorSettings = settings.mobility.bigCursor || { enabled: false, color: '#000000', size: 1 };
         document.getElementById('bigCursor').checked = bigCursorSettings.enabled;
         document.getElementById('bigCursorColor').value = bigCursorSettings.color;
+        document.getElementById('bigCursorSizeSlider').value = bigCursorSettings.size;
+        this.updateBigCursorSize(bigCursorSettings.size);
 
         const focusIndicatorSettings = settings.mobility.focusIndicator || { enabled: false, color: '#ED7203', width: 4 };
         document.getElementById('focusIndicator').checked = focusIndicatorSettings.enabled;
@@ -554,7 +662,8 @@ class AccessibilityPopup {
 document.addEventListener('DOMContentLoaded', () => {
     console.log('DOMContentLoaded fired, attempting to initialize AccessibilityPopup.');
     try {
-        new AccessibilityPopup();
+        const popup = new AccessibilityPopup();
+        popup.setupImportExportListeners(); // Call the new setup function
     } catch (error) {
         console.error('Error during AccessibilityPopup instantiation:', error);
     }
