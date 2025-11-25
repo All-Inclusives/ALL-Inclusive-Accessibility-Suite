@@ -50,7 +50,8 @@ class AccessibilityPopup {
                 lineHeight: 1.2,
                 readingGuide: {
                     enabled: false,
-                    height: 25 // Default height in pixels
+                    height: 25, // Default height in pixels
+                    isFrame: false // Default mode is 'line'
                 }
             },
             mobility: {
@@ -297,6 +298,7 @@ class AccessibilityPopup {
             'highlightTitles': 'vision.highlightTitles',
             'highlightLinks': 'vision.highlightLinks',
             'readingGuide': 'reading.readingGuide.enabled',
+            'readingGuideMode': 'reading.readingGuide.isFrame',
             'bigCursor': 'mobility.bigCursor',
             'focusIndicator': 'mobility.focusIndicator',
             'skipLinks': 'mobility.skipLinks',
@@ -453,9 +455,10 @@ class AccessibilityPopup {
         document.getElementById('highlightLinks').checked = settings.vision.highlightLinks;
         
         // Guide de lecture
-        const readingGuideSettings = settings.reading.readingGuide || { enabled: false, height: 25 };
+        const readingGuideSettings = settings.reading.readingGuide || { enabled: false, height: 25, isFrame: false };
         document.getElementById('readingGuide').checked = readingGuideSettings.enabled;
         document.getElementById('readingGuideHeightSlider').value = readingGuideSettings.height;
+        document.getElementById('readingGuideMode').checked = readingGuideSettings.isFrame;
         this.updateReadingGuideHeight(readingGuideSettings.height);
 
         document.getElementById('bigCursor').checked = settings.mobility.bigCursor;

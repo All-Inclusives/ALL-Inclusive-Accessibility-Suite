@@ -124,6 +124,13 @@
                         <label for="readingGuideHeightSlider">Hauteur: <span id="readingGuideHeightValue">25px</span></label>
                         <input type="range" id="readingGuideHeightSlider" min="10" max="100" step="1" value="25">
                     </div>
+                    <div class="toggle-group sub-setting">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="readingGuideMode">
+                            <span class="toggle-slider"></span>
+                            Mode cadre
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -153,8 +160,8 @@
                             Liens d'évitement
                         </label>
                     </div>
-                </div>
-            </div>
+                </div> <!-- Fin de la tool-section "Aide à la navigation" -->
+            </div> <!-- Fin de la category-content "mobility-content" -->
 
             <!-- CATÉGORIE COGNITIVE -->
             <div class="category-content" id="cognitive-content">
@@ -182,13 +189,13 @@
                         Masquer les images
                     </label>
                 </div>
-            </div>
+            </div> <!-- Fin de cognitive-content -->
         </main>
 
         <!-- Pied de page avec actions globales -->
         <footer class="popup-footer">
             <button class="footer-btn" id="resetAll">Réinitialiser</button>
-            <button class="footer-btn primary" id="applyAll">Appliquer tout</button>
+            <button class="footer-btn" primary id="applyAll">Appliquer tout</button>
         </footer>
     </div>
 

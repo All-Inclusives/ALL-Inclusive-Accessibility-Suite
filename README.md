@@ -54,3 +54,27 @@ Cette section sert de point de référence pour une version où toutes les fonct
 *   **Fonctionnalités Globales :**
     *   **Sauvegarde :** Tous les paramètres sont correctement sauvegardés et restaurés lors de la réouverture du popup ou de la navigation vers une nouvelle page.
     *   **Réinitialiser :** Le bouton "Réinitialiser" remet tous les paramètres à leurs valeurs par défaut.
+
+---
+
+## Analyse et Architecture - Version 2.0.0
+
+Cette section documente l'architecture technique et les capacités de l'extension telles qu'analysées à partir du `manifest.json` et de la structure du code.
+
+### Architecture Technique
+
+*   **Manifest V3** : L'extension est construite sur la plateforme Manifest V3, garantissant sécurité, performance et conformité avec les standards modernes de Google Chrome.
+*   **Service Worker** : Utilise un Service Worker (`js/background.js`) pour la gestion des événements en arrière-plan, comme l'initialisation des paramètres par défaut au premier lancement.
+*   **Injection de Scripts et Styles** : Le cœur de la fonctionnalité repose sur l'injection dynamique de `js/content.js` et `css/content.css` dans les pages web visitées. Cela permet une modification en temps réel du DOM et des styles pour appliquer les aides d'accessibilité.
+*   **Permissions Requises** :
+    *   `scripting` : Pour exécuter du code sur les pages.
+    *   `storage` : Pour la persistance des réglages utilisateur entre les sessions.
+    *   `activeTab` : Pour interagir avec l'onglet actif.
+    *   `host_permissions` sur `<all_urls>` : Pour fonctionner sur l'ensemble du web.
+
+### Capacités Fonctionnelles
+
+*   **Interface Utilisateur (Popup)** : L'interface `popup.html` est structurée avec des onglets clairs et des contrôles intuitifs (sliders, boutons, toggles) pour une expérience utilisateur fluide.
+*   **Ressources Web Accessibles** : La police pour dyslexiques (`OpenDyslexic3.woff2`) est embarquée et mise à disposition des pages web via la directive `web_accessible_resources`, assurant son bon chargement.
+*   **Modularité du Code** : La séparation claire des responsabilités entre les différents fichiers JavaScript (`popup.js` pour l'UI, `content.js` pour la manipulation de page, `background.js` pour la logique de fond) rend le projet maintenable et évolutif.
+*   **Page d'Options** : Une page `options.html` est disponible, suggérant un espace pour des configurations plus avancées ou des informations sur l'extension.

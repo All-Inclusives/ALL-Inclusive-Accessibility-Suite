@@ -110,9 +110,8 @@ body {
 /* Contenu principal */
 .popup-content {
     flex: 1;
-    padding: 15px;
-    overflow-y: auto;
-    background: white;
+    overflow: hidden; /* Le défilement sera géré par l'enfant */
+    background: rgb(255, 255, 255);
 }
 
 .category-content {
@@ -120,7 +119,12 @@ body {
 }
 
 .category-content.active {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: flex-start; /* Aligne le contenu en haut */
+    padding: 15px; /* Padding appliqué ici */
+    overflow-y: auto; /* Permet le défilement si nécessaire */
 }
 
 /* Sections d'outils */
@@ -207,9 +211,7 @@ input[type="range"] {
 
 /* Toggle switches */
 .toggle-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    /* Pas besoin de flex ici, les labels s'empilent naturellement */
 }
 
 .toggle-label {

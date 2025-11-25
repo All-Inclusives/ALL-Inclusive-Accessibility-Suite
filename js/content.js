@@ -191,52 +191,92 @@ class ContentScriptApp {
     _applyReadingGuide(guideSettings) {
         console.log("ContentScriptApp: _applyReadingGuide called with settings:", guideSettings);
         const enabled = guideSettings.enabled;
-        const height = guideSettings.height || 25; // Default to 25px if not provided
+        const height = guideSettings.height || 25;
+        const isFrame = guideSettings.isFrame || false;
 
-        const guideId = 'web-yes-reading-guide';
-        let readingGuideElement = document.getElementById(guideId);
+        const guideIdTop = 'web-yes-reading-guide-top';
+        const guideIdBottom = 'web-yes-reading-guide-bottom';
+        let guideTop = document.getElementById(guideIdTop);
+        let guideBottom = document.getElementById(guideIdBottom);
         
         if (enabled) {
-            if (!readingGuideElement) {
-                readingGuideElement = document.createElement('div');
-                readingGuideElement.id = guideId;
-                document.body.appendChild(readingGuideElement);
-                console.log("ContentScriptApp: Created reading guide element.");
+            // Create elements if they don't exist
+            if (!guideTop) {
+                guideTop = document.createElement('div');
+                guideTop.id = guideIdTop;
+                document.body.appendChild(guideTop);
+            }
+            if (isFrame && !guideBottom) {
+                guideBottom = document.createElement('div');
+                guideBottom.id = guideIdBottom;
+                document.body.appendChild(guideBottom);
             }
 
-            // Apply styles via dynamic stylesheet for consistency
-            const guideStyle = `
-                #${guideId} {
+            const commonStyle = `
+                {
                     position: fixed;
                     width: 100%;
-                    height: ${height}px;
-                    background-color: rgba(0, 100, 255, 0.3); /* A semi-transparent blue */
-                    border-top: 1px solid rgba(0, 0, 0, 0.4);
-                    border-bottom: 1px solid rgba(0, 0, 0, 0.4);
-                    top: -100px; /* Initially hidden */
                     left: 0;
                     z-index: 2147483647; /* Max z-index */
                     pointer-events: none; /* Allows clicking through the guide */
                     transition: top 0.05s ease-out; /* Smooth movement */
                 }
             `;
+
+            let guideStyle;
+            if (isFrame) {
+                // Frame mode: two semi-transparent overlays
+                guideStyle = `
+                    #${guideIdTop}, #${guideIdBottom} ${commonStyle}
+                    #${guideIdTop} {
+                        top: -100vh; /* Initially hidden */
+                        height: 100vh;
+                        background-color: rgba(0, 0, 0, 0.5);
+                    }
+                    #${guideIdBottom} {
+                        top: 100vh; /* Initially hidden */
+                        height: 100vh;
+                        background-color: rgba(0, 0, 0, 0.5);
+                    }
+                `;
+            } else {
+                // Line mode: one colored band
+                guideStyle = `
+                    #${guideIdTop} ${commonStyle}
+                    #${guideIdTop} {
+                        top: -100px; /* Initially hidden */
+                        height: ${height}px;
+                        background-color: rgba(0, 100, 255, 0.3);
+                        border-top: 1px solid rgba(0, 0, 0, 0.4);
+                        border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+                    }
+                `;
+            }
             this._updateDynamicStyle('readingGuide', guideStyle);
 
             this.readingGuideMouseMoveHandler = (e) => {
-                // Center the guide on the mouse pointer
-                readingGuideElement.style.top = `${e.clientY - (readingGuideElement.offsetHeight / 2)}px`;
+                if (isFrame) {
+                    guideTop.style.top = `${e.clientY - (height / 2) - guideTop.offsetHeight}px`;
+                    guideBottom.style.top = `${e.clientY + (height / 2)}px`;
+                } else {
+                    guideTop.style.top = `${e.clientY - (guideTop.offsetHeight / 2)}px`;
+                }
             };
             document.addEventListener('mousemove', this.readingGuideMouseMoveHandler);
         } else {
+            // Cleanup for both modes
             if (this.readingGuideMouseMoveHandler) {
                 document.removeEventListener('mousemove', this.readingGuideMouseMoveHandler);
                 this.readingGuideMouseMoveHandler = null;
             }
-            if (readingGuideElement) {
-                readingGuideElement.remove();
-                console.log("ContentScriptApp: Removed reading guide element.");
-            }
+            if (guideTop) guideTop.remove();
+            if (guideBottom) guideBottom.remove();
             this._removeDynamicStyle('readingGuide'); // Clean up styles
+        }
+
+        // If mode changed from frame to line, remove the bottom guide if it exists
+        if (guideBottom && !isFrame) {
+            guideBottom.remove();
         }
     }
 
@@ -324,6 +364,7 @@ class ContentScriptApp {
             'lineHeight': ['reading', 'lineHeight'], // Note: readingGuide is a toggle for an object, handled differently
             'readingGuide': ['reading', 'readingGuide', 'enabled'],
             'readingGuideHeight': ['reading', 'readingGuide', 'height'],
+            'readingGuideMode': ['reading', 'readingGuide', 'isFrame'],
             'bigCursor': ['mobility', 'bigCursor'],
             'focusIndicator': ['mobility', 'focusIndicator'],
             'skipLinks': ['mobility', 'skipLinks'],
@@ -363,6 +404,7 @@ class ContentScriptApp {
                 break;
             case 'readingGuide':
             case 'readingGuideHeight':
+            case 'readingGuideMode':
                 this._applyReadingGuide(this.currentAppliedSettings.reading.readingGuide);
                 break;
             case 'bigCursor':
@@ -409,7 +451,7 @@ class ContentScriptApp {
         this._applyLineHeight(settings.reading.lineHeight);
         this._applyHighlightTitles(settings.vision.highlightTitles);
         this._applyHighlightLinks(settings.vision.highlightLinks);
-        this._applyReadingGuide(settings.reading.readingGuide || { enabled: false, height: 25 });
+        this._applyReadingGuide(settings.reading.readingGuide || { enabled: false, height: 25, isFrame: false });
         this._applyBigCursor(settings.mobility.bigCursor);
         this._applyFocusIndicator(settings.mobility.focusIndicator);
         this._applySkipLinks(settings.mobility.skipLinks);
@@ -440,7 +482,7 @@ class ContentScriptApp {
 
     _resetReadingGuide() {
         // Ensure reading guide is properly removed on reset
-        this._applyReadingGuide({ enabled: false });
+        this._applyReadingGuide({ enabled: false, height: 25, isFrame: false });
     }
 
     async loadAndApplyAllSettings() {
