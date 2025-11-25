@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessibility Suite</title>
+    <link rel="stylesheet" href="css/popup.css">
+</head>
+<body>
+    <div class="accessibility-popup">
+        <!-- En-tête -->
+        <header class="popup-header">
+            <div class="header-title">
+                <h1>Accessibilité</h1>
+            </div>
+            <button class="settings-btn" id="settingsButton" aria-label="Paramètres">
+                ⚙️
+            </button>
+        </header>
+
+        <!-- Navigation par catégories -->
+        <nav class="category-nav">
+            <button class="category-btn active" data-category="vision">👁️ Vision</button>
+            <button class="category-btn" data-category="reading">📖 Lecture</button>
+            <button class="category-btn" data-category="mobility">🎯 Mobilité</button>
+            <button class="category-btn" data-category="cognitive">🧠 Cognitive</button>
+        </nav>
+
+        <!-- Contenu des catégories -->
+        <main class="popup-content">
+            
+            <!-- CATÉGORIE VISION -->
+            <div class="category-content active" id="vision-content">
+                <!-- Taille du texte -->
+                <div class="tool-section">
+                    <h3>Taille du texte</h3>
+                    <div class="slider-container">
+                        <button class="size-btn" data-action="decrease-font">A-</button>
+                        <input type="range" id="fontSizeSlider" min="0.5" max="3" step="0.1" value="1">
+                        <button class="size-btn" data-action="increase-font">A+</button>
+                    </div>
+                    <span class="slider-value" id="fontSizeValue">100%</span>
+                </div>
+
+                <!-- Contraste -->
+                <div class="tool-section">
+                    <h3>Contraste des couleurs</h3>
+                    <div class="button-group">
+                        <button class="contrast-btn" data-contrast="normal">Normal</button>
+                        <button class="contrast-btn" data-contrast="dark">Sombre</button>
+                        <button class="contrast-btn" data-contrast="light">Clair</button>
+                        <button class="contrast-btn" data-contrast="high">Élevé</button>
+                    </div>
+                </div>
+
+                <!-- Saturation -->
+                <div class="tool-section">
+                    <h3>Saturation des couleurs</h3>
+                    <div class="button-group">
+                        <button class="saturation-btn" data-saturation="normal">Normal</button>
+                        <button class="saturation-btn" data-saturation="high">Élevée</button>
+                        <button class="saturation-btn" data-saturation="low">Faible</button>
+                        <button class="saturation-btn" data-saturation="monochrome">Monochrome</button>
+                    </div>
+                </div>
+
+                <!-- Surbrillance -->
+                <div class="tool-section">
+                    <h3>Éléments en surbrillance</h3>
+                    <div class="toggle-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="highlightTitles">
+                            <span class="toggle-slider"></span>
+                            Titres
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="highlightLinks">
+                            <span class="toggle-slider"></span>
+                            Liens
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CATÉGORIE LECTURE -->
+            <div class="category-content" id="reading-content">
+                <!-- Police de lecture -->
+                <div class="tool-section">
+                    <h3>Police de lecture</h3>
+                    <div class="font-selection-group">
+                        <button class="font-btn" data-font="default">Par défaut</button>
+                        <button class="font-btn" data-font="dyslexia">Dyslexie</button>
+                        <div class="open-dyslexic-controls">
+                            <button class="font-btn" id="openDyslexicButton">OpenDyslexic</button>
+                            <select id="fontSelector" class="hidden">
+                                <option value="">Choisir une police</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Espacement -->
+                <div class="tool-section">
+                    <h3>Espacement du texte</h3>
+                    <div class="slider-container">
+                        <label>Lettres: <span id="letterSpacingValue">normal</span></label>
+                        <input type="range" id="letterSpacingSlider" min="0" max="5" step="0.5" value="0">
+                    </div>
+                    <div class="slider-container">
+                        <label>Lignes: <span id="lineHeightValue">normal</span></label>
+                        <input type="range" id="lineHeightSlider" min="1" max="3" step="0.1" value="1.2">
+                    </div>
+                </div>
+
+                <!-- Guide de lecture -->
+                <div class="tool-section">
+                    <h3>Guide de lecture</h3>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="readingGuide">
+                        <span class="toggle-slider"></span>
+                        Activer le guide
+                    </label>
+                    <div class="slider-container sub-setting">
+                        <label for="readingGuideHeightSlider">Hauteur: <span id="readingGuideHeightValue">25px</span></label>
+                        <input type="range" id="readingGuideHeightSlider" min="10" max="100" step="1" value="25">
+                    </div>
+                </div>
+            </div>
+
+            <!-- CATÉGORIE MOBILITÉ -->
+            <div class="category-content" id="mobility-content">
+                <!-- Curseur -->
+                <div class="tool-section">
+                    <h3>Curseur de souris</h3>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="bigCursor">
+                        <span class="toggle-slider"></span>
+                        Curseur agrandi
+                    </label>
+                </div>
+
+                <!-- Navigation -->
+                <div class="tool-section">
+                    <h3>Aide à la navigation</h3>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="focusIndicator">
+                            <span class="toggle-slider"></span>
+                            Indicateur de focus
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="skipLinks">
+                            <span class="toggle-slider"></span>
+                            Liens d'évitement
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CATÉGORIE COGNITIVE -->
+            <div class="category-content" id="cognitive-content">
+                <!-- Animations -->
+                <div class="tool-section">
+                    <h3>Animations</h3>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="stopAnimations">
+                        <span class="toggle-slider"></span>
+                        Réduire les animations
+                    </label>
+                </div>
+
+                <!-- Simplification -->
+                <div class="tool-section">
+                    <h3>Simplification</h3>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="simplifyLayout">
+                        <span class="toggle-slider"></span>
+                        Disposition simplifiée
+                    </label>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="hideImages">
+                        <span class="toggle-slider"></span>
+                        Masquer les images
+                    </label>
+                </div>
+            </div>
+        </main>
+
+        <!-- Pied de page avec actions globales -->
+        <footer class="popup-footer">
+            <button class="footer-btn" id="resetAll">Réinitialiser</button>
+            <button class="footer-btn primary" id="applyAll">Appliquer tout</button>
+        </footer>
+    </div>
+
+    <script src="js/popup.js"></script>
+</body>
+</html>
