@@ -85,3 +85,25 @@ Cette section documente l'architecture technique et les capacités de l'extensio
 
 *   **Correction de la mise en page du Popup :** Résolution des problèmes d'affichage qui cachaient certains contrôles dans l'onglet "Vision" et qui plaçaient les contrôles de l'onglet "Cognitive" en dehors de la zone de contenu. La structure HTML a été corrigée et les styles CSS ajustés pour une présentation stable et fonctionnelle.
 *   **Initialisation des paramètres :** Implémentation de la logique d'initialisation des paramètres par défaut dans `js/background.js` lors de la première installation de l'extension. Cela garantit une plus grande robustesse et un comportement prévisible dès le premier lancement.
+
+---
+
+## Nouvelles fonctionnalités et améliorations (Post-v2.0.0)
+
+Cette section détaille les ajouts majeurs depuis la version 2.0.0.
+
+*   **Changement de Nom du Projet :** Le projet a été entièrement renommé de "WebYes" à "All-Inclusive Accessibility Suite" pour mieux refléter sa mission. Tous les identifiants techniques et les textes visibles ont été mis à jour.
+
+*   **Gestion de Profil Utilisateur :**
+    *   **Import / Export :** Ajout de boutons "Importer" et "Exporter" dans le pied de page. Les utilisateurs peuvent désormais sauvegarder leur configuration complète dans un fichier `.json` et la recharger sur n'importe quel ordinateur, garantissant la portabilité de leurs réglages.
+
+*   **Personnalisation Avancée des Outils :**
+    *   **Guide de lecture :** Ajout d'un sélecteur de couleur et d'un slider pour l'opacité.
+    *   **Curseur agrandi :** Le curseur est maintenant personnalisable en **couleur** et en **taille** (Normal, Grand, Très Grand).
+    *   **Indicateur de focus :** L'indicateur de focus est également personnalisable en **couleur** et en **largeur**.
+
+*   **Améliorations de la Navigation au Clavier :**
+    *   La section "Mobilité" a été renommée **"Navigation & Clavier"** pour plus de clarté.
+    *   **Liens d'évitement :** La fonctionnalité est maintenant pleinement implémentée, ajoutant un lien "Aller au contenu principal".
+    *   **Navigation au clavier (curseur) :** Ajout d'un nouveau toggle pour activer le "Caret Browsing".
+    *   **Exclusion Mutuelle :** La "Navigation au clavier" et les "Liens d'évitement" sont désormais mutuellement exclusifs pour éviter les conflits de navigation.
