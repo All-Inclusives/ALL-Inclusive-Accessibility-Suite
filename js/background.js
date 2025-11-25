@@ -54,7 +54,7 @@ function getDefaultSettings() {
 chrome.runtime.onInstalled.addListener((details) => {
     // The 'install' reason is triggered only on the first installation.
     if (details.reason === 'install') {
-        console.log('WebYes Accessibility Suite: Initializing default settings on first install.');
+        console.log('All-Inclusive Accessibility Suite: Initializing default settings on first install.');
         // Save the default settings to synchronized storage.
         chrome.storage.sync.set({ accessibilitySettings: getDefaultSettings() });
     }

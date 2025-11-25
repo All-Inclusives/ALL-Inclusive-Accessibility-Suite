@@ -1,6 +1,6 @@
 // js/content.js - New content
 
-console.log("WebYes Accessibility Suite: Content script injected and starting.");
+console.log("All-Inclusive Accessibility Suite: Content script injected and starting.");
 
 class ContentScriptApp {
     constructor() {
@@ -13,10 +13,10 @@ class ContentScriptApp {
 
     _initializeDynamicStyles() {
         console.log("ContentScriptApp: _initializeDynamicStyles called.");
-        let styleTag = document.getElementById('web-yes-accessibility-dynamic-styles');
+        let styleTag = document.getElementById('all-inclusive-accessibility-dynamic-styles');
         if (!styleTag) {
             styleTag = document.createElement('style');
-            styleTag.id = 'web-yes-accessibility-dynamic-styles';
+            styleTag.id = 'all-inclusive-accessibility-dynamic-styles';
             document.head.appendChild(styleTag);
             console.log("ContentScriptApp: Injected new dynamic style tag.");
         } else {
@@ -110,7 +110,7 @@ class ContentScriptApp {
 
     _applyFilters() {
         console.log("ContentScriptApp: _applyFilters called.");
-        const skipLinkId = 'web-yes-skip-link'; // ID of our skip link
+        const skipLinkId = 'all-inclusive-skip-link'; // ID of our skip link
         const { contrast, saturation } = this.currentAppliedSettings.vision || {};
         let filterParts = [];
     
@@ -202,8 +202,8 @@ class ContentScriptApp {
         const color = guideSettings.color || '#0064FF';
         const opacity = guideSettings.opacity || 0.3;
 
-        const guideIdTop = 'web-yes-reading-guide-top';
-        const guideIdBottom = 'web-yes-reading-guide-bottom';
+        const guideIdTop = 'all-inclusive-reading-guide-top';
+        const guideIdBottom = 'all-inclusive-reading-guide-bottom';
         let guideTop = document.getElementById(guideIdTop);
         let guideBottom = document.getElementById(guideIdBottom);
         
@@ -349,8 +349,8 @@ class ContentScriptApp {
 
     _applySkipLinks(enabled) {
         console.log(`ContentScriptApp: Skip Links ${enabled ? 'enabled' : 'disabled'}`);
-        const skipLinkId = 'web-yes-skip-link';
-        const mainContentId = 'web-yes-main-content';
+        const skipLinkId = 'all-inclusive-skip-link';
+        const mainContentId = 'all-inclusive-main-content';
 
         // Cleanup function to remove existing link and styles
         const cleanup = () => {
@@ -652,5 +652,5 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // Immediately apply settings on injection if they are already stored
 // This ensures that if a user navigates to a new page, existing settings are applied.
-console.log("Content script: Initializing and applying stored settings on page load.");
+console.log("All-Inclusive Accessibility Suite: Initializing and applying stored settings on page load.");
 contentAppInstance.loadAndApplyAllSettings();

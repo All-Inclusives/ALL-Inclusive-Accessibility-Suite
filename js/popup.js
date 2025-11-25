@@ -433,7 +433,7 @@ class AccessibilityPopup {
 
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'webyes-settings.json';
+        a.download = 'all-inclusive-settings.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

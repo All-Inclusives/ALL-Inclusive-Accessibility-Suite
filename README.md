@@ -1,4 +1,4 @@
-webyes-accessibility-extension/
+all-inclusive-accessibility-extension/
 │
 ├── manifest.json                 # Configuration de l'extension
 ├── popup.html                    # Interface du popup
