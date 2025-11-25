@@ -110,21 +110,22 @@ body {
 /* Contenu principal */
 .popup-content {
     flex: 1;
-    overflow: hidden; /* Le défilement sera géré par l'enfant */
+    overflow-y: auto; /* Permet le défilement si le contenu dépasse */
     background: rgb(255, 255, 255);
+    display: flex; /* Ajouté pour que l'enfant flex prenne toute la hauteur */
+    flex-direction: column; /* NOUVEAU : Assure que les enfants s'empilent verticalement */
 }
 
 .category-content {
     display: none;
+    padding: 15px; /* Padding déplacé ici pour s'appliquer à tous */
 }
 
 .category-content.active {
     display: flex;
     flex-direction: column;
-    flex-grow: 1;
+    width: 100%; /* Assure que le contenu prend toute la largeur */
     justify-content: flex-start; /* Aligne le contenu en haut */
-    padding: 15px; /* Padding appliqué ici */
-    overflow-y: auto; /* Permet le défilement si nécessaire */
 }
 
 /* Sections d'outils */

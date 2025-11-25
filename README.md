@@ -78,3 +78,10 @@ Cette section documente l'architecture technique et les capacités de l'extensio
 *   **Ressources Web Accessibles** : La police pour dyslexiques (`OpenDyslexic3.woff2`) est embarquée et mise à disposition des pages web via la directive `web_accessible_resources`, assurant son bon chargement.
 *   **Modularité du Code** : La séparation claire des responsabilités entre les différents fichiers JavaScript (`popup.js` pour l'UI, `content.js` pour la manipulation de page, `background.js` pour la logique de fond) rend le projet maintenable et évolutif.
 *   **Page d'Options** : Une page `options.html` est disponible, suggérant un espace pour des configurations plus avancées ou des informations sur l'extension.
+
+---
+
+## Mises à jour récentes
+
+*   **Correction de la mise en page du Popup :** Résolution des problèmes d'affichage qui cachaient certains contrôles dans l'onglet "Vision" et qui plaçaient les contrôles de l'onglet "Cognitive" en dehors de la zone de contenu. La structure HTML a été corrigée et les styles CSS ajustés pour une présentation stable et fonctionnelle.
+*   **Initialisation des paramètres :** Implémentation de la logique d'initialisation des paramètres par défaut dans `js/background.js` lors de la première installation de l'extension. Cela garantit une plus grande robustesse et un comportement prévisible dès le premier lancement.
