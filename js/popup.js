@@ -55,9 +55,18 @@ class AccessibilityPopup {
                 }
             },
             mobility: {
-                bigCursor: false,
-                focusIndicator: false,
-                skipLinks: false
+                bigCursor: {
+                    enabled: false,
+                    color: '#000000',
+                    size: 1
+                },
+                focusIndicator: {
+                    enabled: false,
+                    color: '#ED7203',
+                    width: 4
+                },
+                skipLinks: false,
+                caretBrowsing: false
             },
             cognitive: {
                 stopAnimations: false,
@@ -89,6 +98,21 @@ class AccessibilityPopup {
         // Hauteur du guide de lecture
         document.getElementById('readingGuideHeightSlider').addEventListener('input', (e) => {
             this.updateReadingGuideHeight(e.target.value);
+        });
+
+        // Couleur du guide de lecture
+        document.getElementById('readingGuideColor').addEventListener('input', (e) => {
+            this.updateReadingGuideColor(e.target.value);
+        });
+
+        // Opacité du guide de lecture
+        document.getElementById('readingGuideOpacitySlider').addEventListener('input', (e) => {
+            this.updateReadingGuideOpacity(e.target.value);
+        });
+
+        // Couleur du curseur agrandi
+        document.getElementById('bigCursorColor').addEventListener('input', (e) => {
+            this.updateBigCursorColor(e.target.value);
         });
 
         // Taille de police
@@ -250,6 +274,25 @@ class AccessibilityPopup {
         this.applySetting('readingGuideHeight', value);
     }
 
+    updateReadingGuideColor(color) {
+        this.currentSettings.reading.readingGuide.color = color;
+        this.applySetting('readingGuideColor', color);
+    }
+
+    updateReadingGuideOpacity(opacity) {
+        const value = parseFloat(opacity);
+        const percentage = Math.round(value * 100);
+        document.getElementById('readingGuideOpacityValue').textContent = `${percentage}%`;
+        this.currentSettings.reading.readingGuide.opacity = value;
+        this.applySetting('readingGuideOpacity', value);
+    }
+
+    updateBigCursorColor(color) {
+        this.currentSettings.mobility.bigCursor.color = color;
+        this.applySetting('bigCursorColor', color);
+    }
+
+
     updateFontSize(size) {
         const percentage = Math.round(size * 100);
         document.getElementById('fontSizeValue').textContent = `${percentage}%`;
@@ -299,9 +342,15 @@ class AccessibilityPopup {
             'highlightLinks': 'vision.highlightLinks',
             'readingGuide': 'reading.readingGuide.enabled',
             'readingGuideMode': 'reading.readingGuide.isFrame',
-            'bigCursor': 'mobility.bigCursor',
-            'focusIndicator': 'mobility.focusIndicator',
+            'readingGuideColor': 'reading.readingGuide.color',
+            'readingGuideOpacity': 'reading.readingGuide.opacity',
+            'bigCursor': 'mobility.bigCursor.enabled',
+            'bigCursorColor': 'mobility.bigCursor.color',
+            'focusIndicator': 'mobility.focusIndicator.enabled',
+            'focusIndicatorColor': 'mobility.focusIndicator.color',
+            'focusIndicatorWidth': 'mobility.focusIndicator.width',
             'skipLinks': 'mobility.skipLinks',
+            'caretBrowsing': 'mobility.caretBrowsing',
             'stopAnimations': 'cognitive.stopAnimations',
             'simplifyLayout': 'cognitive.simplifyLayout',
             'hideImages': 'cognitive.hideImages'
@@ -310,7 +359,24 @@ class AccessibilityPopup {
         const settingPath = settingMap[settingId];
         if (settingPath) {
             this.setNestedProperty(this.currentSettings, settingPath, isEnabled);
-            this.applySetting(settingId, isEnabled);
+            // We only save the settings here. The "apply" action will be triggered
+            // by more specific functions or the "Apply All" button.
+            this.saveSettings();
+            
+            // --- Gérer l'exclusion mutuelle ---
+            if (isEnabled) {
+                if (settingId === 'skipLinks') {
+                    // Si les liens d'évitement sont activés, désactiver la navigation au clavier
+                    document.getElementById('caretBrowsing').checked = false;
+                    this.setNestedProperty(this.currentSettings, settingMap['caretBrowsing'], false);
+                    this.applySetting('caretBrowsing', false);
+                } else if (settingId === 'caretBrowsing') {
+                    // Si la navigation au clavier est activée, désactiver les liens d'évitement
+                    document.getElementById('skipLinks').checked = false;
+                    this.setNestedProperty(this.currentSettings, settingMap['skipLinks'], false);
+                    this.applySetting('skipLinks', false);
+                }
+            }
         }
     }
 
@@ -367,13 +433,15 @@ class AccessibilityPopup {
     }
 
     async applySetting(setting, value) {
-        // Envoyer le setting au content script
-        await this.sendMessageToContentScript({
-            action: 'applySetting',
-            setting: setting,
-            value: value
-        });
-
+        // Only send message if it's not a toggle being handled by handleToggleChange
+        // to avoid sending incomplete data.
+        if (setting !== 'focusIndicator' && setting !== 'bigCursor' && setting !== 'readingGuide') {
+            await this.sendMessageToContentScript({
+                action: 'applySetting',
+                setting: setting,
+                value: value
+            });
+        }
         // Sauvegarder les settings
         await this.saveSettings();
     }
@@ -459,11 +527,23 @@ class AccessibilityPopup {
         document.getElementById('readingGuide').checked = readingGuideSettings.enabled;
         document.getElementById('readingGuideHeightSlider').value = readingGuideSettings.height;
         document.getElementById('readingGuideMode').checked = readingGuideSettings.isFrame;
+        document.getElementById('readingGuideColor').value = readingGuideSettings.color;
+        document.getElementById('readingGuideOpacitySlider').value = readingGuideSettings.opacity;
         this.updateReadingGuideHeight(readingGuideSettings.height);
+        this.updateReadingGuideOpacity(readingGuideSettings.opacity);
 
-        document.getElementById('bigCursor').checked = settings.mobility.bigCursor;
-        document.getElementById('focusIndicator').checked = settings.mobility.focusIndicator;
+        const bigCursorSettings = settings.mobility.bigCursor || { enabled: false, color: '#000000' };
+        document.getElementById('bigCursor').checked = bigCursorSettings.enabled;
+        document.getElementById('bigCursorColor').value = bigCursorSettings.color;
+
+        const focusIndicatorSettings = settings.mobility.focusIndicator || { enabled: false, color: '#ED7203', width: 4 };
+        document.getElementById('focusIndicator').checked = focusIndicatorSettings.enabled;
+        document.getElementById('focusIndicatorColor').value = focusIndicatorSettings.color;
+        document.getElementById('focusIndicatorWidthSlider').value = focusIndicatorSettings.width;
+        this.updateFocusIndicatorWidth(focusIndicatorSettings.width);
+
         document.getElementById('skipLinks').checked = settings.mobility.skipLinks;
+        document.getElementById('caretBrowsing').checked = settings.mobility.caretBrowsing;
         document.getElementById('stopAnimations').checked = settings.cognitive.stopAnimations;
         document.getElementById('simplifyLayout').checked = settings.cognitive.simplifyLayout;
         document.getElementById('hideImages').checked = settings.cognitive.hideImages;

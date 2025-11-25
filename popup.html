@@ -22,7 +22,7 @@
         <nav class="category-nav">
             <button class="category-btn active" data-category="vision">👁️ Vision</button>
             <button class="category-btn" data-category="reading">📖 Lecture</button>
-            <button class="category-btn" data-category="mobility">🎯 Mobilité</button>
+            <button class="category-btn" data-category="mobility">⌨️ Navigation & Clavier</button>
             <button class="category-btn" data-category="cognitive">🧠 Cognitive</button>
         </nav>
 
@@ -129,6 +129,15 @@
                             <input type="checkbox" id="readingGuideMode">
                             <span class="toggle-slider"></span>
                             Mode cadre
+                    </label>
+                </div>
+                <div class="sub-setting color-picker-container">
+                    <label for="readingGuideColor">Couleur:</label>
+                    <input type="color" id="readingGuideColor" value="#0064FF">
+                </div>
+                <div class="slider-container sub-setting">
+                    <label>Opacité: <span id="readingGuideOpacityValue">30%</span></label>
+                    <input type="range" id="readingGuideOpacitySlider" min="0.1" max="1" step="0.1" value="0.3">
                         </label>
                     </div>
                 </div>
@@ -144,6 +153,14 @@
                         <span class="toggle-slider"></span>
                         Curseur agrandi
                     </label>
+                    <div class="sub-setting color-picker-container">
+                        <label for="bigCursorColor">Couleur:</label>
+                        <input type="color" id="bigCursorColor" value="#000000">
+                    </div>
+                    <div class="slider-container sub-setting">
+                        <label>Taille: <span id="bigCursorSizeValue">Normal</span></label>
+                        <input type="range" id="bigCursorSizeSlider" min="1" max="3" step="1" value="1">
+                    </div>
                 </div>
 
                 <!-- Navigation -->
@@ -154,10 +171,23 @@
                             <span class="toggle-slider"></span>
                             Indicateur de focus
                         </label>
+                        <div class="sub-setting color-picker-container">
+                            <label for="focusIndicatorColor">Couleur:</label>
+                            <input type="color" id="focusIndicatorColor" value="#ED7203">
+                        </div>
+                        <div class="slider-container sub-setting">
+                            <label>Largeur: <span id="focusIndicatorWidthValue">4px</span></label>
+                            <input type="range" id="focusIndicatorWidthSlider" min="2" max="8" step="1" value="4">
+                        </div>
                         <label class="toggle-label">
                             <input type="checkbox" id="skipLinks">
                             <span class="toggle-slider"></span>
                             Liens d'évitement
+                        </label>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="caretBrowsing">
+                            <span class="toggle-slider"></span>
+                            Navigation au clavier (curseur)
                         </label>
                     </div>
             </div>

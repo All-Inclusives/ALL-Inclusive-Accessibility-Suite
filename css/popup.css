@@ -305,3 +305,18 @@ input[type="range"] {
 .hidden {
     display: none !important;
 }
+
+/* Styles pour le sélecteur de couleur */
+.color-picker-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+input[type="color"] {
+    width: 40px;
+    height: 25px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    cursor: pointer;
+}

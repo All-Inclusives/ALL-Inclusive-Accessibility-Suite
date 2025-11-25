@@ -19,14 +19,25 @@ function getDefaultSettings() {
             lineHeight: 1.2,
             readingGuide: {
                 enabled: false,
-                height: 25,
-                isFrame: false
+                height: 25, // en pixels
+                isFrame: false,
+                color: '#0064FF', // Bleu par défaut
+                opacity: 0.3 // 30% d'opacité par défaut
             }
         },
         mobility: {
-            bigCursor: false,
-            focusIndicator: false,
-            skipLinks: false
+            bigCursor: {
+                enabled: false,
+                color: '#000000', // Noir par défaut
+                size: 1 // 1: Normal, 2: Grand, 3: Très Grand
+            },
+            focusIndicator: {
+                enabled: false,
+                color: '#ED7203', // Orange par défaut
+                width: 4 // en pixels
+            },
+            skipLinks: false,
+            caretBrowsing: false
         },
         cognitive: {
             stopAnimations: false,

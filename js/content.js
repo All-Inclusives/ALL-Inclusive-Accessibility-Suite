@@ -110,9 +110,10 @@ class ContentScriptApp {
 
     _applyFilters() {
         console.log("ContentScriptApp: _applyFilters called.");
+        const skipLinkId = 'web-yes-skip-link'; // ID of our skip link
         const { contrast, saturation } = this.currentAppliedSettings.vision || {};
         let filterParts = [];
-
+    
         if (contrast === 'dark') {
             filterParts.push('invert(1) hue-rotate(180deg)');
         } else if (contrast === 'light') {
@@ -120,7 +121,7 @@ class ContentScriptApp {
         } else if (contrast === 'high') {
             filterParts.push('contrast(2)');
         }
-
+    
         if (saturation === 'high') {
             filterParts.push('saturate(200%)');
         } else if (saturation === 'low') {
@@ -128,9 +129,14 @@ class ContentScriptApp {
         } else if (saturation === 'monochrome') {
             filterParts.push('grayscale(100%)');
         }
-
-        document.body.style.filter = filterParts.length > 0 ? filterParts.join(' ') : 'none';
-        console.log("ContentScriptApp: Applied filter:", document.body.style.filter);
+    
+        const filterValue = filterParts.length > 0 ? filterParts.join(' ') : 'none';
+    
+        // Apply filter to all direct children of body, excluding our skip link.
+        // This avoids creating a stacking context on the body itself.
+        const filterStyle = `body > *:not(#${skipLinkId}) { filter: ${filterValue} !important; }`;
+        this._updateDynamicStyle('filters', filterStyle);
+        console.log("ContentScriptApp: Applied filter style:", filterStyle);
     }
 
     _applyFontSize(value) {
@@ -193,6 +199,8 @@ class ContentScriptApp {
         const enabled = guideSettings.enabled;
         const height = guideSettings.height || 25;
         const isFrame = guideSettings.isFrame || false;
+        const color = guideSettings.color || '#0064FF';
+        const opacity = guideSettings.opacity || 0.3;
 
         const guideIdTop = 'web-yes-reading-guide-top';
         const guideIdBottom = 'web-yes-reading-guide-bottom';
@@ -224,6 +232,13 @@ class ContentScriptApp {
             `;
 
             let guideStyle;
+            // Convert hex color to RGB to apply opacity
+            const hexToRgb = (hex) => {
+                const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+                return `${r}, ${g}, ${b}`;
+            };
+            const bgColor = `rgba(${hexToRgb(color)}, ${opacity})`;
+
             if (isFrame) {
                 // Frame mode: two semi-transparent overlays
                 guideStyle = `
@@ -231,12 +246,12 @@ class ContentScriptApp {
                     #${guideIdTop} {
                         top: -100vh; /* Initially hidden */
                         height: 100vh;
-                        background-color: rgba(0, 0, 0, 0.5);
+                        background-color: ${bgColor};
                     }
                     #${guideIdBottom} {
                         top: 100vh; /* Initially hidden */
                         height: 100vh;
-                        background-color: rgba(0, 0, 0, 0.5);
+                        background-color: ${bgColor};
                     }
                 `;
             } else {
@@ -246,7 +261,7 @@ class ContentScriptApp {
                     #${guideIdTop} {
                         top: -100px; /* Initially hidden */
                         height: ${height}px;
-                        background-color: rgba(0, 100, 255, 0.3);
+                        background-color: ${bgColor};
                         border-top: 1px solid rgba(0, 0, 0, 0.4);
                         border-bottom: 1px solid rgba(0, 0, 0, 0.4);
                     }
@@ -280,45 +295,150 @@ class ContentScriptApp {
         }
     }
 
-    _applyBigCursor(enabled) {
-        console.log("ContentScriptApp: _applyBigCursor called with enabled:", enabled);
+    _applyBigCursor(cursorSettings) {
+        console.log("ContentScriptApp: _applyBigCursor called with settings:", cursorSettings);
+        const { enabled, color, size } = cursorSettings;
+
         if (enabled) {
-            this._updateDynamicStyle('bigCursor', 'body { cursor: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'32\' height=\'32\' viewBox=\'0 0 24 24\'%3E%3Cpath fill=\'black\' d=\'M10 20v-6H4v-4h6V4h4v6h6v4h-6v6h-4z\'/%3E%3C/svg%3E") 12 12, auto !important; }');
+            // Map size value to pixel dimensions
+            const sizeMap = { 1: 32, 2: 48, 3: 64 };
+            const cursorSize = sizeMap[size] || 32;
+            const centerPoint = cursorSize / 2;
+
+            // Encode the color for use in a data URI
+            const encodedColor = encodeURIComponent(color);
+            
+            // SVG for a crosshair cursor. The 'fill' is set to our dynamic color.
+            // We adjust the viewBox to scale the cross properly.
+            const cursorSVG = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${cursorSize}' height='${cursorSize}' viewBox='0 0 24 24'%3E%3Cpath fill='${encodedColor}' d='M10 20v-6H4v-4h6V4h4v6h6v4h-6v6h-4z'/%3E%3C/svg%3E`;
+
+            // Apply the cursor. The '12 12' part centers the cursor.
+            // We apply it to html, body, and specifically override common interactive elements.
+            const cursorStyle = `
+                html, body, a, button, [role="button"], input, textarea, select { 
+                    cursor: url("${cursorSVG}") ${centerPoint} ${centerPoint}, auto !important; 
+                }
+            `;
+            this._updateDynamicStyle('bigCursor', cursorStyle);
         } else {
             this._removeDynamicStyle('bigCursor');
         }
     }
 
-    _applyFocusIndicator(enabled) {
-        console.log("ContentScriptApp: _applyFocusIndicator called with enabled:", enabled);
+    _applyFocusIndicator(indicatorSettings) {
+        console.log("ContentScriptApp: _applyFocusIndicator called with settings:", indicatorSettings);
+        const { enabled, color, width } = indicatorSettings;
+
         if (enabled) {
-            this._updateDynamicStyle('focusIndicator', '*:focus { outline: 3px solid red !important; outline-offset: 2px !important; }');
+            // Convert hex color to RGBA with 80% opacity for the outer ring
+            const hexToRgba = (hex) => `${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}`;
+            const outerColor = `rgba(${hexToRgba(color)}, 0.8)`;
+
+            const focusStyle = `
+                *:focus {
+                    outline: none !important; /* Remove default outline to replace it */
+                    transition: box-shadow 0.2s ease-out !important;
+                    box-shadow: 0 0 0 ${width}px ${outerColor}, 0 0 0 ${width + 3}px rgba(244, 252, 135, 1) !important;
+                }
+            `;
+            this._updateDynamicStyle('focusIndicator', focusStyle);
         } else {
             this._removeDynamicStyle('focusIndicator');
         }
     }
 
     _applySkipLinks(enabled) {
-        // This is a complex feature that usually involves injecting skip links into the DOM.
-        // For simplicity, we'll just log that it's enabled/disabled.
         console.log(`ContentScriptApp: Skip Links ${enabled ? 'enabled' : 'disabled'}`);
-        // A full implementation would involve:
-        // 1. Identifying main content sections.
-        // 2. Injecting hidden skip links at the top of the page.
-        // 3. Managing their visibility on focus.
-        if (enabled) {
-            this._updateDynamicStyle('skipLinks', '.skip-link { /* Add styles to make them visible on focus */ }');
-            // Potential code to inject skip links
-        } else {
+        const skipLinkId = 'web-yes-skip-link';
+        const mainContentId = 'web-yes-main-content';
+
+        // Cleanup function to remove existing link and styles
+        const cleanup = () => {
+            const existingLink = document.getElementById(skipLinkId);
+            if (existingLink) {
+                existingLink.remove();
+            }
+            const mainContent = document.getElementById(mainContentId);
+            if (mainContent) {
+                mainContent.removeAttribute('id');
+                mainContent.removeAttribute('tabindex');
+            }
             this._removeDynamicStyle('skipLinks');
-            // Potential code to remove injected skip links
+        };
+
+        if (!enabled) {
+            cleanup();
+            return;
+        }
+
+        // --- Implementation for enabling skip links ---
+
+        // 1. Find main content area
+        const mainContent = document.querySelector('main, [role="main"], #main, #content');
+        if (!mainContent) {
+            console.warn('ContentScriptApp: Could not find a main content area for skip link.');
+            return;
+        }
+
+        // 2. Ensure main content can be targeted and focused
+        mainContent.id = mainContentId;
+        mainContent.tabIndex = -1; // Makes it focusable via script
+
+        // 3. Create and inject the skip link
+        let skipLink = document.getElementById(skipLinkId);
+        if (!skipLink) {
+            skipLink = document.createElement('a');
+            skipLink.id = skipLinkId;
+            skipLink.href = `#${mainContentId}`;
+            skipLink.textContent = 'Aller au contenu principal';
+            document.body.insertBefore(skipLink, document.body.firstChild);
+        }
+
+        // 4. Add styles for the skip link (hidden by default, visible on focus)
+        const skipLinkStyles = `
+            #${skipLinkId} {
+                position: absolute;
+                top: -40px;
+                left: 0;
+                background: #ed7203;
+                color: white;
+                padding: 10px 15px;
+                z-index: 2147483647; /* Max z-index */
+                text-decoration: none;
+                font-weight: bold;
+                transition: top 0.3s;
+            }
+            #${skipLinkId}:focus {
+                top: 0;
+            }
+        `;
+        this._updateDynamicStyle('skipLinks', skipLinkStyles);
+
+        // 5. Add click handler to ensure focus moves correctly
+        skipLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            mainContent.focus();
+        });
+    }
+
+    _applyCaretBrowsing(enabled) {
+        console.log("ContentScriptApp: _applyCaretBrowsing called with enabled:", enabled);
+        const currentState = document.body.contentEditable === 'true';
+
+        // Only change the attribute if the desired state is different from the current state.
+        // This prevents unnecessarily resetting the cursor style.
+        if (enabled && !currentState) {
+            // This makes the entire document content editable, which enables caret browsing.
+            document.body.contentEditable = 'true';
+        } else if (!enabled && currentState) {
+            document.body.contentEditable = 'false';
         }
     }
 
     _applyStopAnimations(enabled) {
         console.log("ContentScriptApp: _applyStopAnimations called with enabled:", enabled);
         if (enabled) {
-            this._updateDynamicStyle('stopAnimations', '* { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }');
+            this._updateDynamicStyle('stopAnimations', '* { animation-duration: 0s !important; transition-duration: 0s !important; }');
         } else {
             this._removeDynamicStyle('stopAnimations');
         }
@@ -365,9 +485,16 @@ class ContentScriptApp {
             'readingGuide': ['reading', 'readingGuide', 'enabled'],
             'readingGuideHeight': ['reading', 'readingGuide', 'height'],
             'readingGuideMode': ['reading', 'readingGuide', 'isFrame'],
-            'bigCursor': ['mobility', 'bigCursor'],
-            'focusIndicator': ['mobility', 'focusIndicator'],
+            'readingGuideColor': ['reading', 'readingGuide', 'color'],
+            'readingGuideOpacity': ['reading', 'readingGuide', 'opacity'],
+            'bigCursor': ['mobility', 'bigCursor', 'enabled'],
+            'bigCursorColor': ['mobility', 'bigCursor', 'color'],
+            'bigCursorSize': ['mobility', 'bigCursor', 'size'],
+            'focusIndicator': ['mobility', 'focusIndicator', 'enabled'],
+            'focusIndicatorColor': ['mobility', 'focusIndicator', 'color'],
+            'focusIndicatorWidth': ['mobility', 'focusIndicator', 'width'],
             'skipLinks': ['mobility', 'skipLinks'],
+            'caretBrowsing': ['mobility', 'caretBrowsing'],
             'stopAnimations': ['cognitive', 'stopAnimations'],
             'simplifyLayout': ['cognitive', 'simplifyLayout'],
             'hideImages': ['cognitive', 'hideImages']
@@ -405,16 +532,25 @@ class ContentScriptApp {
             case 'readingGuide':
             case 'readingGuideHeight':
             case 'readingGuideMode':
+            case 'readingGuideColor':
+            case 'readingGuideOpacity':
                 this._applyReadingGuide(this.currentAppliedSettings.reading.readingGuide);
                 break;
             case 'bigCursor':
-                this._applyBigCursor(value);
+            case 'bigCursorColor':
+            case 'bigCursorSize':
+                this._applyBigCursor(this.currentAppliedSettings.mobility.bigCursor);
                 break;
             case 'focusIndicator':
-                this._applyFocusIndicator(value);
+            case 'focusIndicatorColor':
+            case 'focusIndicatorWidth':
+                this._applyFocusIndicator(this.currentAppliedSettings.mobility.focusIndicator);
                 break;
             case 'skipLinks':
                 this._applySkipLinks(value);
+                break;
+            case 'caretBrowsing':
+                this._applyCaretBrowsing(value);
                 break;
             case 'stopAnimations':
                 this._applyStopAnimations(value);
@@ -452,9 +588,10 @@ class ContentScriptApp {
         this._applyHighlightTitles(settings.vision.highlightTitles);
         this._applyHighlightLinks(settings.vision.highlightLinks);
         this._applyReadingGuide(settings.reading.readingGuide || { enabled: false, height: 25, isFrame: false });
-        this._applyBigCursor(settings.mobility.bigCursor);
-        this._applyFocusIndicator(settings.mobility.focusIndicator);
+        this._applyBigCursor(settings.mobility.bigCursor || { enabled: false, color: '#000000', size: 1 });
+        this._applyFocusIndicator(settings.mobility.focusIndicator || { enabled: false, color: '#ED7203', width: 4 });
         this._applySkipLinks(settings.mobility.skipLinks);
+        this._applyCaretBrowsing(settings.mobility.caretBrowsing);
         this._applyStopAnimations(settings.cognitive.stopAnimations);
         this._applySimplifyLayout(settings.cognitive.simplifyLayout);
         this._applyHideImages(settings.cognitive.hideImages);
@@ -463,11 +600,10 @@ class ContentScriptApp {
     resetAllSettings() {
         console.log('ContentScriptApp: Resetting all settings.');
         // Reset all body styles
-        document.body.style.fontSize = '';
-        document.body.style.filter = '';
         document.body.style.fontFamily = '';
         document.body.style.letterSpacing = '';
         document.body.style.lineHeight = '';
+        document.body.contentEditable = 'false'; // Ensure caret browsing is off
 
         // Clear all dynamic styles
         this._activeDynamicStyles = {};
@@ -475,7 +611,7 @@ class ContentScriptApp {
         this._rebuildDynamicStyles();
         
         // Reset skip links if they were injected
-        // (Implementation dependent, would remove injected elements)
+        this._applySkipLinks(false);
 
         this.currentAppliedSettings = {};
     }
