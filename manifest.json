@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "All-Inclusive Accessibility Suite",
-  "version": "2.5",
+  "version": "3.0",
   "description": "Outil complet d'accessibilité web avec multiples fonctionnalités d'adaptation",
   
   "permissions": [
