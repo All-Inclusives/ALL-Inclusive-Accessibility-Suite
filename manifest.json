@@ -30,6 +30,15 @@
     "service_worker": "js/background.js"
   },
   
+  "commands": {
+    "toggle-features": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E"
+      },
+      "description": "Activer/Désactiver les fonctionnalités All-Inclusive"
+    }
+  },
+
   "web_accessible_resources": [
     {
       "resources": ["assets/fonts/*/*.woff2", "src/logo.png", "assets/fonts/README.md"],

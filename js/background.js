@@ -57,5 +57,42 @@ chrome.runtime.onInstalled.addListener((details) => {
         console.log('All-Inclusive Accessibility Suite: Initializing default settings on first install.');
         // Save the default settings to synchronized storage.
         chrome.storage.sync.set({ accessibilitySettings: getDefaultSettings() });
+        // Enable the extension by default on install
+        chrome.storage.local.set({ isExtensionEnabled: true });
+    }
+});
+
+/**
+ * Toggles the extension's enabled state and updates the content script.
+ */
+async function toggleExtensionState() {
+    const { isExtensionEnabled } = await chrome.storage.local.get('isExtensionEnabled');
+    const newState = !isExtensionEnabled;
+    await chrome.storage.local.set({ isExtensionEnabled: newState });
+
+    // Update icon to give visual feedback
+    const iconPath = newState ? "src/logo.png" : "src/logo-disabled.png"; // Assumes you have a grayscale version
+    chrome.action.setIcon({ path: iconPath });
+
+    // Notify the active tab to update its state
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab && tab.id) {
+        chrome.tabs.sendMessage(tab.id, {
+            action: 'set-enabled-state',
+            enabled: newState
+        });
+    }
+
+    return newState;
+}
+
+
+/**
+ * Listens for the custom command from the manifest.
+ */
+chrome.commands.onCommand.addListener(async (command) => {
+    if (command === 'toggle-features') {
+        console.log('Toggle features command received.');
+        await toggleExtensionState();
     }
 });

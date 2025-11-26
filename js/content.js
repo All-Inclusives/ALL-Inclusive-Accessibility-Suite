@@ -621,7 +621,12 @@ let contentAppInstance = new ContentScriptApp();
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     console.log('Content script received message:', request);
     if (request.action === 'applySetting') {
-        contentAppInstance.applySetting(request.setting, request.value).then(() => sendResponse({ status: 'Setting applied.' }));
+        // Applique le paramètre uniquement si l'extension est activée
+        chrome.storage.local.get('isExtensionEnabled', ({ isExtensionEnabled }) => {
+            if (isExtensionEnabled) {
+                contentAppInstance.applySetting(request.setting, request.value).then(() => sendResponse({ status: 'Setting applied.' }));
+            }
+        });
     } else if (request.action === 'applyAllSettings') {
         contentAppInstance.applyAllSettings(request.settings);
     } else if (request.action === 'resetAllSettings') {
@@ -629,6 +634,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         contentAppInstance._resetReadingGuide(); // Réinitialise explicitement le guide
     } else if (request.action === 'reloadPage') {
         location.reload();
+    } else if (request.action === 'set-enabled-state') {
+        if (request.enabled) {
+            contentAppInstance.loadAndApplyAllSettings();
+        } else {
+            contentAppInstance.resetAllSettings();
+        }
     }
     // Accuse réception du message.
     // Pour un applySetting asynchrone, la réponse est envoyée dans le bloc .then()
@@ -638,4 +649,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 // Applique immédiatement les paramètres lors de l'injection du script s'ils sont déjà stockés.
 // Cela garantit que si un utilisateur navigue vers une nouvelle page, les paramètres existants sont appliqués.
 console.log("All-Inclusive Accessibility Suite : Initialisation et application des paramètres stockés au chargement de la page.");
-contentAppInstance.loadAndApplyAllSettings();
+chrome.storage.local.get('isExtensionEnabled', ({ isExtensionEnabled }) => {
+    // Par défaut, l'extension est activée si la valeur n'est pas encore définie
+    if (isExtensionEnabled !== false) {
+        contentAppInstance.loadAndApplyAllSettings();
+    }
+});

@@ -1,6 +1,7 @@
 class AccessibilityPopup {
     constructor() {
         this.isTtsEnabled = false;
+        this.isExtensionEnabled = true;
         this.currentSettings = {};
         this.isDirty = false; // Pour suivre les changements non appliqués
         this.init();
@@ -10,6 +11,7 @@ class AccessibilityPopup {
         console.log('AccessibilityPopup init method called.');
         await this.loadSettings();
         this.loadTtsState();
+        await this.loadExtensionState();
         this.setupEventListeners();
         this.setDirtyState(false); // Assure que le bouton est propre au démarrage
         this.updateUI();
@@ -29,6 +31,16 @@ class AccessibilityPopup {
         return new Promise(resolve => {
             chrome.storage.local.get(['ttsEnabled'], (result) => {
                 this.isTtsEnabled = !!result.ttsEnabled;
+                this.updateTtsButtonState();
+                resolve();
+            });
+        });
+    }
+
+    async loadExtensionState() {
+        return new Promise(resolve => {
+            chrome.storage.local.get(['isExtensionEnabled'], (result) => {
+                this.isExtensionEnabled = result.isExtensionEnabled !== false; // Activé par défaut
                 this.updateTtsButtonState();
                 resolve();
             });
@@ -85,6 +97,11 @@ class AccessibilityPopup {
     }
 
     setupEventListeners() {
+        // Interrupteur général de l'extension
+        document.getElementById('extension-toggle-switch').addEventListener('change', (e) => {
+            this.toggleExtension(e.target.checked);
+        });
+
         console.log('setupEventListeners called.');
         // Navigation par catégories
         document.querySelectorAll('.category-btn').forEach(btn => {
@@ -181,10 +198,20 @@ class AccessibilityPopup {
 
         // Tous les interrupteurs (toggles)
         document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            // Exclut l'interrupteur général de la logique "dirty"
+            if (checkbox.id === 'extension-toggle-switch') return;
+
             checkbox.addEventListener('change', (e) => {
                 this.handleToggleChange(e.target.id, e.target.checked);
                 this.setDirtyState(true);
             });
+        });
+
+        // Écouteur pour synchroniser l'état du toggle avec le stockage
+        chrome.storage.onChanged.addListener((changes, namespace) => {
+            if (namespace === 'local' && changes.isExtensionEnabled) {
+                this.handleExternalStateChange(changes.isExtensionEnabled.newValue);
+            }
         });
 
         // Boutons globaux
@@ -197,8 +224,8 @@ class AccessibilityPopup {
         });
 
         // Bouton TTS
-        document.getElementById('tts-toggle-btn').addEventListener('click', () => {
-            this.toggleTts();
+        document.getElementById('tts-toggle-switch').addEventListener('change', (e) => {
+            this.toggleTts(e.target.checked);
         });
     }
     setupImportExportListeners() {
@@ -214,8 +241,43 @@ class AccessibilityPopup {
         exportSettingsBtn.addEventListener('click', () => this.exportSettings());
     }
 
-    toggleTts() {
-        this.isTtsEnabled = !this.isTtsEnabled;
+    async toggleExtension(isEnabled) {
+        this.isExtensionEnabled = isEnabled;
+        await chrome.storage.local.set({ isExtensionEnabled: this.isExtensionEnabled });
+
+        // Mettre à jour l'icône
+        const iconPath = isEnabled ? "src/logo.png" : "src/logo-disabled.png";
+        chrome.action.setIcon({ path: iconPath });
+
+        // Envoyer le message au script de contenu
+        await this.sendMessageToContentScript({
+            action: 'set-enabled-state',
+            enabled: this.isExtensionEnabled
+        });
+
+        // Mettre à jour l'interface
+        this.updateUIAfterToggle();
+    }
+
+    handleExternalStateChange(newState) {
+        console.log('Popup received external state change:', newState);
+        this.isExtensionEnabled = newState;
+        document.getElementById('extension-toggle-switch').checked = newState;
+        this.updateUIAfterToggle();
+    }
+
+    updateUIAfterToggle() {
+        const mainContent = document.querySelector('.popup-content');
+        const footer = document.querySelector('.popup-footer');
+        const isEnabled = this.isExtensionEnabled;
+        mainContent.style.opacity = isEnabled ? '1' : '0.5';
+        mainContent.style.pointerEvents = isEnabled ? 'auto' : 'none';
+        footer.style.opacity = isEnabled ? '1' : '0.5';
+        footer.style.pointerEvents = isEnabled ? 'auto' : 'none';
+    }
+
+    toggleTts(isEnabled) {
+        this.isTtsEnabled = isEnabled;
         this.updateTtsButtonState();
 
         chrome.storage.local.set({ ttsEnabled: this.isTtsEnabled });
@@ -224,25 +286,22 @@ class AccessibilityPopup {
             this.speak("Lecteur d'écran activé");
             this.addTtsListeners();
         } else {
-            this.speak("Lecteur d'écran désactivé");
             this.removeTtsListeners();
             speechSynthesis.cancel(); // Arrête toute lecture en cours
+            this.speak("Lecteur d'écran désactivé");
         }
     }
 
     updateTtsButtonState() {
         const ttsOnIcon = document.getElementById('tts-on-icon');
         const ttsOffIcon = document.getElementById('tts-off-icon');
-        const ttsButton = document.getElementById('tts-toggle-btn');
-
+        document.getElementById('tts-toggle-switch').checked = this.isTtsEnabled;
         if (this.isTtsEnabled) {
             ttsOnIcon.classList.remove('hidden');
             ttsOffIcon.classList.add('hidden');
-            ttsButton.setAttribute('aria-label', "Désactiver la lecture audio");
         } else {
             ttsOnIcon.classList.add('hidden');
             ttsOffIcon.classList.remove('hidden');
-            ttsButton.setAttribute('aria-label', "Activer la lecture audio");
         }
     }
 
@@ -856,6 +915,10 @@ class AccessibilityPopup {
         document.getElementById('stopAnimations').checked = settings.cognitive.stopAnimations;
         document.getElementById('simplifyLayout').checked = settings.cognitive.simplifyLayout;
         document.getElementById('hideImages').checked = settings.cognitive.hideImages;
+
+        // Met à jour l'interrupteur général et l'état de l'UI
+        document.getElementById('extension-toggle-switch').checked = this.isExtensionEnabled;
+        this.updateUIAfterToggle();
     }
 }
 
