@@ -1,13 +1,11 @@
-// js/content.js - New content
-
-console.log("All-Inclusive Accessibility Suite: Content script injected and starting.");
+console.log("All-Inclusive Accessibility Suite : Le script de contenu est injecté et démarre.");
 
 class ContentScriptApp {
     constructor() {
         console.log("ContentScriptApp constructor called.");
         this.currentAppliedSettings = {};
-        this._activeDynamicStyles = {}; // Initialize here, before _initializeDynamicStyles()
-        this.readingGuideMouseMoveHandler = null; // Handler for the reading guide
+        this._activeDynamicStyles = {}; // Initialise ici, avant _initializeDynamicStyles()
+        this.readingGuideMouseMoveHandler = null; // Gestionnaire pour le guide de lecture
         this._initializeDynamicStyles();
     }
 
@@ -23,70 +21,57 @@ class ContentScriptApp {
             console.log("ContentScriptApp: Re-using existing dynamic style tag.");
         }
         this.dynamicStyleTag = styleTag;
-        this._injectFontFaces(); // Inject font-faces when dynamic styles are initialized
+        this._injectFontFaces(); // Injecte les déclarations de polices à l'initialisation
     }
 
     _injectFontFaces() {
-        console.log("ContentScriptApp: _injectFontFaces called. Attempting to inject font-face rules.");
-        const fontFaces = `
-            @font-face {
-                font-family: 'OpenDyslexic-Regular';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexic-Regular.woff2')}') format('woff2');
-                font-weight: normal;
-                font-style: normal;
+        console.log("ContentScriptApp: _injectFontFaces appelée. Tentative d'injection des règles @font-face.");
+        // Structure pour générer les @font-face dynamiquement
+        // Le nom de la clé doit correspondre au nom du dossier dans /assets/fonts/
+        const fontDefinitions = {
+            "ADYSV6": ["ADYSV6-Regular", "ADYSV6-Bold"],
+            "Andika": ["Andika-Regular", "Andika-Bold", "Andika-Italic", "Andika-BoldItalic", "Andika-Medium", "Andika-SemiBold"],
+            "Atkinson": ["Atkinson-Hyperlegible-Regular-102a", "Atkinson-Hyperlegible-Bold-102a", "Atkinson-Hyperlegible-Italic-102a", "Atkinson-Hyperlegible-BoldItalic-102a"],
+            "Bookerly": ["Bookerly", "Bookerly-Italic", "Bookerly-Bold", "Bookerly-BoldItalic"],
+            "Lexend": ["Lexend-Thin", "Lexend-Light", "Lexend-Regular", "Lexend-Medium", "Lexend-SemiBold", "Lexend-Bold", "Lexend-ExtraBold", "Lexend-Black"],
+            "Luciole": ["Luciole-Regular", "Luciole-Bold", "Luciole-Italic", "Luciole-BoldItalic"],
+            "Opendyslexic": [
+                "OpenDyslexic-Regular", "OpenDyslexic-Bold", "OpenDyslexic-Italic", "OpenDyslexic-BoldItalic",
+                "OpenDyslexicAlta-Regular", "OpenDyslexicAlta-Bold", "OpenDyslexicAlta-Italic", "OpenDyslexicAlta-BoldItalic",
+                "OpenDyslexicMono-Regular"
+            ],
+            "Sylexiad": ["SylexiadSerifMedium", "SylexiadSerifMedium-Italic", "SylexiadSerifMedium-Bold", "SylexiadSerifMedium-BoldItalic"],
+            "Tiresias": ["Tiresias_Infofont", "Tiresias_Infofont_Italic"],
+            "Ubuntu": ["Ubuntu-L", "Ubuntu-LI", "Ubuntu-R", "Ubuntu-RI", "Ubuntu-M", "Ubuntu-MI", "Ubuntu-B", "Ubuntu-BI"]
+        };
+
+        let fontFacesCSS = "";
+        for (const family in fontDefinitions) {
+            for (const variant of fontDefinitions[family]) {
+                // Gère les cas spéciaux pour les noms de fichiers
+                let fileName = `${variant}.woff2`;
+                if (family === 'Bookerly' && variant !== 'Bookerly') fileName = `Bookerly ${variant.replace('Bookerly-','')}.woff2`;
+                
+                // Gère les cas spéciaux pour les noms de police (font-family)
+                let fontName = variant;
+                if (family === 'Bookerly') fontName = variant.replace('-', ' ');
+                if (variant === 'Atkinson-Hyperlegible-Regular-102a') fontName = 'Atkinson-Hyperlegible-Regular';
+                if (variant === 'Atkinson-Hyperlegible-Bold-102a') fontName = 'Atkinson-Hyperlegible-Bold';
+                if (variant === 'Atkinson-Hyperlegible-Italic-102a') fontName = 'Atkinson-Hyperlegible-Italic';
+                if (variant === 'Atkinson-Hyperlegible-BoldItalic-102a') fontName = 'Atkinson-Hyperlegible-BoldItalic';
+
+                fontFacesCSS += `
+                    @font-face {
+                        font-family: '${fontName}';
+                        src: url('${chrome.runtime.getURL(`assets/fonts/${family}/${fileName}`)}') format('woff2');
+                    }
+                `;
             }
-            @font-face {
-                font-family: 'OpenDyslexic-Bold';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexic-Bold.woff2')}') format('woff2');
-                font-weight: bold;
-                font-style: normal;
-            }
-            @font-face {
-                font-family: 'OpenDyslexic-Italic';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexic-Italic.woff2')}') format('woff2');
-                font-weight: normal;
-                font-style: italic;
-            }
-            @font-face {
-                font-family: 'OpenDyslexic-BoldItalic';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexic-BoldItalic.woff2')}') format('woff2');
-                font-weight: bold;
-                font-style: italic;
-            }
-            @font-face {
-                font-family: 'OpenDyslexicAlta-Regular';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexicAlta-Regular.woff2')}') format('woff2');
-                font-weight: normal;
-                font-style: normal;
-            }
-            @font-face {
-                font-family: 'OpenDyslexicAlta-Bold';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexicAlta-Bold.woff2')}') format('woff2');
-                font-weight: bold;
-                font-style: normal;
-            }
-            @font-face {
-                font-family: 'OpenDyslexicAlta-Italic';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexicAlta-Italic.woff2')}') format('woff2');
-                font-weight: normal;
-                font-style: italic;
-            }
-            @font-face {
-                font-family: 'OpenDyslexicAlta-BoldItalic';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexicAlta-BoldItalic.woff2')}') format('woff2');
-                font-weight: bold;
-                font-style: italic;
-            }
-            @font-face {
-                font-family: 'OpenDyslexicMono-Regular';
-                src: url('${chrome.runtime.getURL('assets/fonts/OpenDyslexicMono-Regular.woff2')}') format('woff2');
-                font-weight: normal;
-                font-style: normal;
-            }
-        `;
-        // Inject these font-faces as part of the dynamic styles
-        this._updateDynamicStyle('fontFaces', fontFaces);
-        console.log("ContentScriptApp: Font-face rules injected.");
+        }
+
+        // Injecte ces déclarations @font-face comme faisant partie des styles dynamiques
+        this._updateDynamicStyle('fontFaces', fontFacesCSS);
+        console.log("ContentScriptApp : Toutes les règles @font-face ont été injectées.");
     }
 
     _updateDynamicStyle(id, cssRule) {
@@ -110,7 +95,7 @@ class ContentScriptApp {
 
     _applyFilters() {
         console.log("ContentScriptApp: _applyFilters called.");
-        const skipLinkId = 'all-inclusive-skip-link'; // ID of our skip link
+        const skipLinkId = 'all-inclusive-skip-link'; // ID de notre lien d'évitement
         const { contrast, saturation } = this.currentAppliedSettings.vision || {};
         let filterParts = [];
     
@@ -132,8 +117,8 @@ class ContentScriptApp {
     
         const filterValue = filterParts.length > 0 ? filterParts.join(' ') : 'none';
     
-        // Apply filter to all direct children of body, excluding our skip link.
-        // This avoids creating a stacking context on the body itself.
+        // Applique le filtre à tous les enfants directs de <body>, en excluant notre lien d'évitement.
+        // Cela évite de créer un contexte d'empilement sur le body lui-même.
         const filterStyle = `body > *:not(#${skipLinkId}) { filter: ${filterValue} !important; }`;
         this._updateDynamicStyle('filters', filterStyle);
         console.log("ContentScriptApp: Applied filter style:", filterStyle);
@@ -141,16 +126,19 @@ class ContentScriptApp {
 
     _applyFontSize(value) {
         console.log("ContentScriptApp: _applyFontSize called with value:", value);
-        document.body.style.fontSize = `${value * 100}%`;
-        console.log("ContentScriptApp: Applied font size:", document.body.style.fontSize);
+        // Applique le changement de taille de police à l'élément racine (html).
+        // Cela permet à toutes les unités relatives (rem, em) de s'adapter proportionnellement et évite les problèmes de cumul.
+        const fontSizeStyle = `html { font-size: ${value * 100}% !important; }`;
+        this._updateDynamicStyle('fontSize', fontSizeStyle);
     }
 
     _applyFontFamily(value) {
         console.log("ContentScriptApp: _applyFontFamily called with value:", value);
         let fontFamilyValue;
+        // Si la police contient un tiret (ex: OpenDyslexic-Regular), on l'entoure de guillemets.
+        // Sinon (ex: Arial), on ne le fait pas.
         if (value && value !== 'default') {
-            fontFamilyValue = (value === 'dyslexia') ? "'OpenDyslexic-Regular', sans-serif" : `'${value}', sans-serif`;
-            this._updateDynamicStyle('fontFamily', `body, body * { font-family: ${fontFamilyValue} !important; }`);
+            this._updateDynamicStyle('fontFamily', `body, body * { font-family: '${value}', sans-serif !important; }`);
         } else {
             this._removeDynamicStyle('fontFamily');
         }
@@ -158,22 +146,14 @@ class ContentScriptApp {
 
     _applyLetterSpacing(value) {
         console.log("ContentScriptApp: _applyLetterSpacing called with value:", value);
-        if (typeof value === 'number') {
-            document.body.style.letterSpacing = `${value}px`;
-        } else {
-            document.body.style.letterSpacing = 'normal';
-        }
-        console.log("ContentScriptApp: Applied letter spacing:", document.body.style.letterSpacing);
+        const letterSpacingStyle = `html, * { letter-spacing: ${value}px !important; }`;
+        this._updateDynamicStyle('letterSpacing', letterSpacingStyle);
     }
 
     _applyLineHeight(value) {
         console.log("ContentScriptApp: _applyLineHeight called with value:", value);
-        if (typeof value === 'number') {
-            document.body.style.lineHeight = `${value}`;
-        } else {
-            document.body.style.lineHeight = 'normal';
-        }
-        console.log("ContentScriptApp: Applied line height:", document.body.style.lineHeight);
+        const lineHeightStyle = `html, * { line-height: ${value} !important; }`;
+        this._updateDynamicStyle('lineHeight', lineHeightStyle);
     }
 
     _applyHighlightTitles(enabled) {
@@ -208,7 +188,7 @@ class ContentScriptApp {
         let guideBottom = document.getElementById(guideIdBottom);
         
         if (enabled) {
-            // Create elements if they don't exist
+            // Crée les éléments s'ils n'existent pas
             if (!guideTop) {
                 guideTop = document.createElement('div');
                 guideTop.id = guideIdTop;
@@ -226,13 +206,13 @@ class ContentScriptApp {
                     width: 100%;
                     left: 0;
                     z-index: 2147483647; /* Max z-index */
-                    pointer-events: none; /* Allows clicking through the guide */
-                    transition: top 0.05s ease-out; /* Smooth movement */
+                    pointer-events: none; /* Permet de cliquer à travers le guide */
+                    transition: top 0.05s ease-out; /* Mouvement fluide */
                 }
             `;
 
             let guideStyle;
-            // Convert hex color to RGB to apply opacity
+            // Convertit la couleur hexadécimale en RGB pour appliquer l'opacité
             const hexToRgb = (hex) => {
                 const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
                 return `${r}, ${g}, ${b}`;
@@ -240,7 +220,7 @@ class ContentScriptApp {
             const bgColor = `rgba(${hexToRgb(color)}, ${opacity})`;
 
             if (isFrame) {
-                // Frame mode: two semi-transparent overlays
+                // Mode cadre : deux superpositions semi-transparentes
                 guideStyle = `
                     #${guideIdTop}, #${guideIdBottom} ${commonStyle}
                     #${guideIdTop} {
@@ -255,7 +235,7 @@ class ContentScriptApp {
                     }
                 `;
             } else {
-                // Line mode: one colored band
+                // Mode ligne : une seule bande colorée
                 guideStyle = `
                     #${guideIdTop} ${commonStyle}
                     #${guideIdTop} {
@@ -279,17 +259,17 @@ class ContentScriptApp {
             };
             document.addEventListener('mousemove', this.readingGuideMouseMoveHandler);
         } else {
-            // Cleanup for both modes
+            // Nettoyage pour les deux modes
             if (this.readingGuideMouseMoveHandler) {
                 document.removeEventListener('mousemove', this.readingGuideMouseMoveHandler);
                 this.readingGuideMouseMoveHandler = null;
             }
             if (guideTop) guideTop.remove();
             if (guideBottom) guideBottom.remove();
-            this._removeDynamicStyle('readingGuide'); // Clean up styles
+            this._removeDynamicStyle('readingGuide'); // Nettoie les styles
         }
 
-        // If mode changed from frame to line, remove the bottom guide if it exists
+        // Si le mode passe de 'cadre' à 'ligne', supprime le guide inférieur s'il existe
         if (guideBottom && !isFrame) {
             guideBottom.remove();
         }
@@ -300,20 +280,20 @@ class ContentScriptApp {
         const { enabled, color, size } = cursorSettings;
 
         if (enabled) {
-            // Map size value to pixel dimensions
+            // Fait correspondre la valeur de taille à des dimensions en pixels
             const sizeMap = { 1: 32, 2: 48, 3: 64 };
             const cursorSize = sizeMap[size] || 32;
             const centerPoint = cursorSize / 2;
 
-            // Encode the color for use in a data URI
+            // Encode la couleur pour l'utiliser dans une URI de données (data URI)
             const encodedColor = encodeURIComponent(color);
             
-            // SVG for a crosshair cursor. The 'fill' is set to our dynamic color.
-            // We adjust the viewBox to scale the cross properly.
+            // SVG pour un curseur en forme de croix. Le 'fill' est défini avec notre couleur dynamique.
+            // Nous ajustons le viewBox pour mettre la croix à l'échelle correctement.
             const cursorSVG = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${cursorSize}' height='${cursorSize}' viewBox='0 0 24 24'%3E%3Cpath fill='${encodedColor}' d='M10 20v-6H4v-4h6V4h4v6h6v4h-6v6h-4z'/%3E%3C/svg%3E`;
 
-            // Apply the cursor. The '12 12' part centers the cursor.
-            // We apply it to html, body, and specifically override common interactive elements.
+            // Applique le curseur. La partie '12 12' (ou autre) centre le curseur.
+            // Nous l'appliquons à html, body, et nous surchargeons spécifiquement les éléments interactifs courants.
             const cursorStyle = `
                 html, body, a, button, [role="button"], input, textarea, select { 
                     cursor: url("${cursorSVG}") ${centerPoint} ${centerPoint}, auto !important; 
@@ -330,13 +310,13 @@ class ContentScriptApp {
         const { enabled, color, width } = indicatorSettings;
 
         if (enabled) {
-            // Convert hex color to RGBA with 80% opacity for the outer ring
+            // Convertit la couleur hexadécimale en RGBA avec 80% d'opacité pour l'anneau extérieur
             const hexToRgba = (hex) => `${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}`;
             const outerColor = `rgba(${hexToRgba(color)}, 0.8)`;
 
             const focusStyle = `
                 *:focus {
-                    outline: none !important; /* Remove default outline to replace it */
+                    outline: none !important; /* Supprime le contour par défaut pour le remplacer */
                     transition: box-shadow 0.2s ease-out !important;
                     box-shadow: 0 0 0 ${width}px ${outerColor}, 0 0 0 ${width + 3}px rgba(244, 252, 135, 1) !important;
                 }
@@ -352,7 +332,7 @@ class ContentScriptApp {
         const skipLinkId = 'all-inclusive-skip-link';
         const mainContentId = 'all-inclusive-main-content';
 
-        // Cleanup function to remove existing link and styles
+        // Fonction de nettoyage pour supprimer le lien et les styles existants
         const cleanup = () => {
             const existingLink = document.getElementById(skipLinkId);
             if (existingLink) {
@@ -371,20 +351,20 @@ class ContentScriptApp {
             return;
         }
 
-        // --- Implementation for enabling skip links ---
+        // --- Implémentation pour l'activation des liens d'évitement ---
 
-        // 1. Find main content area
+        // 1. Trouve la zone de contenu principal
         const mainContent = document.querySelector('main, [role="main"], #main, #content');
         if (!mainContent) {
             console.warn('ContentScriptApp: Could not find a main content area for skip link.');
             return;
         }
 
-        // 2. Ensure main content can be targeted and focused
+        // 2. S'assure que le contenu principal peut être ciblé et recevoir le focus
         mainContent.id = mainContentId;
-        mainContent.tabIndex = -1; // Makes it focusable via script
+        mainContent.tabIndex = -1; // Le rend focusable par script
 
-        // 3. Create and inject the skip link
+        // 3. Crée et injecte le lien d'évitement
         let skipLink = document.getElementById(skipLinkId);
         if (!skipLink) {
             skipLink = document.createElement('a');
@@ -394,7 +374,7 @@ class ContentScriptApp {
             document.body.insertBefore(skipLink, document.body.firstChild);
         }
 
-        // 4. Add styles for the skip link (hidden by default, visible on focus)
+        // 4. Ajoute les styles pour le lien d'évitement (caché par défaut, visible au focus)
         const skipLinkStyles = `
             #${skipLinkId} {
                 position: absolute;
@@ -414,7 +394,7 @@ class ContentScriptApp {
         `;
         this._updateDynamicStyle('skipLinks', skipLinkStyles);
 
-        // 5. Add click handler to ensure focus moves correctly
+        // 5. Ajoute un gestionnaire de clic pour s'assurer que le focus se déplace correctement
         skipLink.addEventListener('click', (e) => {
             e.preventDefault();
             mainContent.focus();
@@ -425,10 +405,10 @@ class ContentScriptApp {
         console.log("ContentScriptApp: _applyCaretBrowsing called with enabled:", enabled);
         const currentState = document.body.contentEditable === 'true';
 
-        // Only change the attribute if the desired state is different from the current state.
-        // This prevents unnecessarily resetting the cursor style.
+        // Ne modifie l'attribut que si l'état souhaité est différent de l'état actuel.
+        // Cela évite de réinitialiser inutilement le style du curseur.
         if (enabled && !currentState) {
-            // This makes the entire document content editable, which enables caret browsing.
+            // Rend tout le contenu du body éditable, ce qui active la navigation par curseur.
             document.body.contentEditable = 'true';
         } else if (!enabled && currentState) {
             document.body.contentEditable = 'false';
@@ -465,14 +445,14 @@ class ContentScriptApp {
     async applySetting(setting, value) {
         console.log(`ContentScriptApp: Applying setting: ${setting}, value: ${value}. Current settings:`, this.currentAppliedSettings);
         
-        // CRITICAL FIX: Ensure settings are loaded before applying a single change.
-        // This prevents a race condition where settings are not loaded yet.
+        // Correction critique : s'assure que les paramètres sont chargés avant d'appliquer un changement unique.
+        // Cela évite une condition de concurrence où les paramètres ne sont pas encore chargés.
         if (Object.keys(this.currentAppliedSettings).length === 0) {
             await this.loadAndApplyAllSettings();
         }
 
-        // Update current applied settings
-        // This part needs to map the flat setting name to its nested path in currentAppliedSettings
+        // Met à jour les paramètres actuellement appliqués.
+        // Cette partie fait correspondre le nom du paramètre à son chemin imbriqué dans currentAppliedSettings.
         const settingPathMap = {
             'fontSize': ['vision', 'fontSize'],
             'contrast': ['vision', 'contrast'],
@@ -481,7 +461,7 @@ class ContentScriptApp {
             'highlightLinks': ['vision', 'highlightLinks'],
             'fontFamily': ['reading', 'fontFamily'],
             'letterSpacing': ['reading', 'letterSpacing'],
-            'lineHeight': ['reading', 'lineHeight'], // Note: readingGuide is a toggle for an object, handled differently
+            'lineHeight': ['reading', 'lineHeight'],
             'readingGuide': ['reading', 'readingGuide', 'enabled'],
             'readingGuideHeight': ['reading', 'readingGuide', 'height'],
             'readingGuideMode': ['reading', 'readingGuide', 'isFrame'],
@@ -512,7 +492,7 @@ class ContentScriptApp {
                 break;
             case 'contrast':
             case 'saturation':
-                this._applyFilters(); // Re-apply all filters when contrast or saturation changes
+                this._applyFilters(); // Ré-applique tous les filtres lorsque le contraste ou la saturation change
                 break;
             case 'highlightTitles':
                 this._applyHighlightTitles(value);
@@ -578,7 +558,7 @@ class ContentScriptApp {
 
     applyAllSettings(settings) {
         console.log('ContentScriptApp: Applying all settings:', settings);
-        this.currentAppliedSettings = { ...settings }; // Store all settings
+        this.currentAppliedSettings = { ...settings }; // Stocke tous les paramètres
 
         this._applyFontSize(settings.vision.fontSize);
         this._applyFilters(); // Apply combined filters
@@ -599,25 +579,24 @@ class ContentScriptApp {
 
     resetAllSettings() {
         console.log('ContentScriptApp: Resetting all settings.');
-        // Reset all body styles
-        document.body.style.fontFamily = '';
+        this._removeDynamicStyle('fontSize'); // Supprime le style de taille de police
         document.body.style.letterSpacing = '';
         document.body.style.lineHeight = '';
-        document.body.contentEditable = 'false'; // Ensure caret browsing is off
+        document.body.contentEditable = 'false'; // S'assure que la navigation par curseur est désactivée
 
-        // Clear all dynamic styles
+        // Efface tous les styles dynamiques
         this._activeDynamicStyles = {};
-        this._injectFontFaces(); // Re-inject font faces as they are cleared too
+        this._injectFontFaces(); // Ré-injecte les @font-face car ils sont aussi effacés
         this._rebuildDynamicStyles();
         
-        // Reset skip links if they were injected
+        // Réinitialise les liens d'évitement s'ils ont été injectés
         this._applySkipLinks(false);
 
         this.currentAppliedSettings = {};
     }
 
     _resetReadingGuide() {
-        // Ensure reading guide is properly removed on reset
+        // S'assure que le guide de lecture est correctement supprimé lors de la réinitialisation
         this._applyReadingGuide({ enabled: false, height: 25, isFrame: false });
     }
 
@@ -643,14 +622,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         contentAppInstance.applyAllSettings(request.settings);
     } else if (request.action === 'resetAllSettings') {
         contentAppInstance.resetAllSettings();
-        contentAppInstance._resetReadingGuide(); // Explicitly reset the guide
+        contentAppInstance._resetReadingGuide(); // Réinitialise explicitement le guide
     }
-    // Acknowledge receipt of the message
-    // For async applySetting, response is sent in the .then() block
-    return true; // Indicates an asynchronous response.
+    // Accuse réception du message.
+    // Pour un applySetting asynchrone, la réponse est envoyée dans le bloc .then()
+    return true; // Indique une réponse asynchrone.
 });
 
-// Immediately apply settings on injection if they are already stored
-// This ensures that if a user navigates to a new page, existing settings are applied.
-console.log("All-Inclusive Accessibility Suite: Initializing and applying stored settings on page load.");
+// Applique immédiatement les paramètres lors de l'injection du script s'ils sont déjà stockés.
+// Cela garantit que si un utilisateur navigue vers une nouvelle page, les paramètres existants sont appliqués.
+console.log("All-Inclusive Accessibility Suite : Initialisation et application des paramètres stockés au chargement de la page.");
 contentAppInstance.loadAndApplyAllSettings();

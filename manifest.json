@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "All-Inclusive Accessibility Suite",
-  "version": "2.0.0",
+  "version": "2.5",
   "description": "Outil complet d'accessibilité web avec multiples fonctionnalités d'adaptation",
   
   "permissions": [
@@ -19,14 +19,13 @@
     "default_popup": "popup.html",
     "default_title": "Ouvrir le menu d'accessibilité"
   },
-  "options_page": "options.html",
   "background": {
     "service_worker": "js/background.js"
   },
   
   "web_accessible_resources": [
     {
-      "resources": ["assets/fonts/*.woff2"],
+      "resources": ["assets/fonts/*/*.woff2", "src/logo.png", "assets/fonts/README.md"],
       "matches": ["<all_urls>"]
     }
   ],

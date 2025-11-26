@@ -1,6 +1,6 @@
 class AccessibilityPopup {
     constructor() {
-        console.log('AccessibilityPopup constructor called.');
+        this.isTtsEnabled = false;
         this.currentSettings = {};
         this.init();
     }
@@ -8,12 +8,9 @@ class AccessibilityPopup {
     async init() {
         console.log('AccessibilityPopup init method called.');
         await this.loadSettings();
-        console.log('loadSettings completed.');
-        this.populateFontSelector(); // Populate font selector on init
+        this.loadTtsState();
         this.setupEventListeners();
-        console.log('setupEventListeners completed.');
         this.updateUI();
-        console.log('updateUI completed.');
     }
 
     async loadSettings() {
@@ -21,7 +18,16 @@ class AccessibilityPopup {
         return new Promise((resolve) => {
             chrome.storage.sync.get(['accessibilitySettings'], (result) => {
                 this.currentSettings = result.accessibilitySettings || this.getDefaultSettings();
-                console.log('Settings loaded:', this.currentSettings);
+                resolve();
+            });
+        });
+    }
+
+    async loadTtsState() {
+        return new Promise(resolve => {
+            chrome.storage.local.get(['ttsEnabled'], (result) => {
+                this.isTtsEnabled = !!result.ttsEnabled;
+                this.updateTtsButtonState();
                 resolve();
             });
         });
@@ -45,13 +51,13 @@ class AccessibilityPopup {
                 highlightLinks: false
             },
             reading: {
-                fontFamily: 'default', // Set default font
+                fontFamily: 'default', // Police par défaut
                 letterSpacing: 0,
                 lineHeight: 1.2,
                 readingGuide: {
                     enabled: false,
-                    height: 25, // Default height in pixels
-                    isFrame: false // Default mode is 'line'
+                    height: 25, // Hauteur par défaut en pixels
+                    isFrame: false // Mode par défaut : 'ligne'
                 }
             },
             mobility: {
@@ -125,6 +131,11 @@ class AccessibilityPopup {
             this.updateFocusIndicatorColor(e.target.value);
         });
 
+        // Largeur de l'indicateur de focus
+        document.getElementById('focusIndicatorWidthSlider').addEventListener('input', (e) => {
+            this.updateFocusIndicatorWidth(e.target.value);
+        });
+
         // Taille de police
         document.getElementById('fontSizeSlider').addEventListener('input', (e) => {
             this.updateFontSize(e.target.value);
@@ -152,39 +163,9 @@ class AccessibilityPopup {
             });
         });
 
-        // Font selection buttons (Default, Dyslexia)
-        document.querySelectorAll('.font-selection-group > .font-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const font = e.target.dataset.font;
-                this.setFontFamily(font, e.target);
-                // Hide OpenDyslexic selector if another font is chosen
-                document.getElementById('fontSelector').classList.add('hidden');
-                document.getElementById('fontSelector').value = ""; // Reset dropdown
-            });
-        });
+        this.buildFontMenu(); // On construit le menu des polices ici
 
-        // OpenDyslexic button to toggle dropdown visibility
-        const openDyslexicButton = document.getElementById('openDyslexicButton');
-        const fontSelector = document.getElementById('fontSelector');
-        
-        if (openDyslexicButton && fontSelector) {
-            openDyslexicButton.addEventListener('click', () => {
-                fontSelector.classList.toggle('hidden');
-                if (!fontSelector.classList.contains('hidden') && fontSelector.options.length === 1) { // Check if only placeholder exists
-                    this.populateFontSelector(); // Populate if visible and empty
-                }
-            });
-
-            // Event listener for font selector changes
-            fontSelector.addEventListener('change', (e) => {
-                const selectedFont = e.target.value;
-                if (selectedFont) {
-                    this.setFontFamily(selectedFont, openDyslexicButton);
-                }
-            });
-        }
-        
-        // Toggles
+        // Tous les interrupteurs (toggles)
         document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
             checkbox.addEventListener('change', (e) => {
                 this.handleToggleChange(e.target.id, e.target.checked);
@@ -200,9 +181,9 @@ class AccessibilityPopup {
             this.applyAllSettings();
         });
 
-        // Paramètres
-        document.getElementById('settingsButton').addEventListener('click', () => {
-            chrome.runtime.openOptionsPage();
+        // Bouton TTS
+        document.getElementById('tts-toggle-btn').addEventListener('click', () => {
+            this.toggleTts();
         });
     }
     setupImportExportListeners() {
@@ -211,50 +192,259 @@ class AccessibilityPopup {
         const exportSettingsBtn = document.getElementById('exportSettings');
 
         importBtn.addEventListener('click', () => {
-            importFile.click(); // Trigger the hidden file input
+            importFile.click(); // Déclenche le champ de fichier caché
         });
 
         importFile.addEventListener('change', (event) => this.importSettings(event));
         exportSettingsBtn.addEventListener('click', () => this.exportSettings());
     }
 
+    toggleTts() {
+        this.isTtsEnabled = !this.isTtsEnabled;
+        this.updateTtsButtonState();
 
+        chrome.storage.local.set({ ttsEnabled: this.isTtsEnabled });
 
-    populateFontSelector() {
-        const fontSelector = document.getElementById('fontSelector');
-        const openDyslexicFonts = [
-            "OpenDyslexic-Regular",
-            "OpenDyslexic-Bold",
-            "OpenDyslexic-Italic",
-            "OpenDyslexic-BoldItalic",
-            "OpenDyslexicAlta-Regular",
-            "OpenDyslexicAlta-Bold",
-            "OpenDyslexicAlta-Italic",
-            "OpenDyslexicAlta-BoldItalic",
-            "OpenDyslexicMono-Regular"
-        ];
-        
-        // Clear existing options, keep the first "Choisir une police"
-        while (fontSelector.options.length > 1) {
-            fontSelector.remove(1);
+        if (this.isTtsEnabled) {
+            this.speak("Lecteur d'écran activé");
+            this.addTtsListeners();
+        } else {
+            this.speak("Lecteur d'écran désactivé");
+            this.removeTtsListeners();
+            speechSynthesis.cancel(); // Arrête toute lecture en cours
+        }
+    }
+
+    updateTtsButtonState() {
+        const ttsOnIcon = document.getElementById('tts-on-icon');
+        const ttsOffIcon = document.getElementById('tts-off-icon');
+        const ttsButton = document.getElementById('tts-toggle-btn');
+
+        if (this.isTtsEnabled) {
+            ttsOnIcon.classList.remove('hidden');
+            ttsOffIcon.classList.add('hidden');
+            ttsButton.setAttribute('aria-label', "Désactiver la lecture audio");
+        } else {
+            ttsOnIcon.classList.add('hidden');
+            ttsOffIcon.classList.remove('hidden');
+            ttsButton.setAttribute('aria-label', "Activer la lecture audio");
+        }
+    }
+
+    speak(text) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'fr-FR';
+        speechSynthesis.speak(utterance);
+    }
+
+    addTtsListeners() {
+        if (!this.ttsEventHandler) {
+            this.ttsEventHandler = (e) => {
+                if (!this.isTtsEnabled) return;
+
+                let target = e.target;
+                let textToSpeak = '';
+
+                // Remonte dans l'arbre DOM pour trouver un élément avec du texte à lire
+                for (let i = 0; i < 3 && target && target !== document.body; i++) {
+                    textToSpeak = this.getTextFromElement(target);
+                    if (textToSpeak) break;
+                    target = target.parentElement;
+                }
+                
+                if (textToSpeak) {
+                    speechSynthesis.cancel(); // Annule la lecture précédente pour éviter les superpositions
+                    this.speak(textToSpeak);
+                }
+            };
+        }
+        // Ajoute les écouteurs d'événements pour le survol et la mise au focus
+        document.querySelector('.accessibility-popup').addEventListener('mouseover', this.ttsEventHandler);
+        document.querySelector('.accessibility-popup').addEventListener('focusin', this.ttsEventHandler);
+    }
+
+    removeTtsListeners() {
+        if (this.ttsEventHandler) {
+            document.querySelector('.accessibility-popup').removeEventListener('mouseover', this.ttsEventHandler);
+            document.querySelector('.accessibility-popup').removeEventListener('focusin', this.ttsEventHandler);
+        }
+    }
+
+    getTextFromElement(element) {
+        // Priorité à l'aria-label pour une description explicite
+        if (element.getAttribute('aria-label')) {
+            return element.getAttribute('aria-label');
+        }
+        // Pour les labels, les boutons, et les titres, on lit le texte visible
+        if (element.classList.contains('toggle-label') || element.tagName === 'BUTTON' || element.tagName === 'H3' || element.classList.contains('slider-container')) {
+            // .innerText est plus intelligent que .textContent, il ne lit pas le contenu des balises <style> ou <script>
+            return element.innerText;
+        }
+        // Pour les sliders, on lit leur label et leur valeur actuelle
+        if (element.type === 'range' && element.previousElementSibling) {
+            return element.previousElementSibling.innerText;
+        }
+        return null;
+    }
+
+    buildFontMenu() {
+        // --- CONFIGURATION DES POLICES ---
+        // Chaque clé est le nom du bouton (ex: "Andika").
+        // La liste 'variants' doit contenir les noms exacts des polices à appliquer.
+        // Ces noms doivent correspondre à ceux définis dans votre CSS (via @font-face).
+        // J'ai mis des noms probables, mais vous devez les vérifier.
+        const fontFamilies = {
+            "ADYS": {
+                type: 'web',
+                variants: ["ADYSV6-Regular", "ADYSV6-Bold"]
+            },
+            "Andika": {
+                type: 'web',
+                variants: ["Andika-Regular", "Andika-Bold", "Andika-Italic", "Andika-BoldItalic", "Andika-Medium", "Andika-SemiBold"]
+            },
+            "Atkinson": {
+                type: 'web',
+                variants: ["Atkinson-Hyperlegible-Regular", "Atkinson-Hyperlegible-Bold", "Atkinson-Hyperlegible-Italic", "Atkinson-Hyperlegible-BoldItalic"]
+            },
+            "Bookerly": {
+                type: 'web',
+                variants: ["Bookerly", "Bookerly-Italic", "Bookerly-Bold", "Bookerly-BoldItalic"]
+            },
+            "Lexend": {
+                type: 'web',
+                variants: ["Lexend-Thin", "Lexend-Light", "Lexend-Regular", "Lexend-Medium", "Lexend-SemiBold", "Lexend-Bold", "Lexend-ExtraBold", "Lexend-Black"]
+            },
+            "Luciole": {
+                type: 'web',
+                variants: ["Luciole-Regular", "Luciole-Bold", "Luciole-Italic", "Luciole-BoldItalic"]
+            },
+            "OpenDyslexic": {
+                type: 'web',
+                variants: [
+                    "OpenDyslexic-Regular", "OpenDyslexic-Bold", "OpenDyslexic-Italic", "OpenDyslexic-BoldItalic",
+                    "OpenDyslexicAlta-Regular", "OpenDyslexicAlta-Bold", "OpenDyslexicAlta-Italic", "OpenDyslexicAlta-BoldItalic",
+                    "OpenDyslexicMono-Regular"
+                ]
+            },
+            "Sylexiad": {
+                type: 'web',
+                variants: ["SylexiadSerifMedium", "SylexiadSerifMedium-Italic", "SylexiadSerifMedium-Bold", "SylexiadSerifMedium-BoldItalic"]
+            },
+            "Tiresias": {
+                type: 'web',
+                variants: ["Tiresias-Infofont", "Tiresias-Infofont-Italic"]
+            },
+            "Ubuntu": {
+                type: 'web',
+                variants: ["Ubuntu-L", "Ubuntu-LI", "Ubuntu-R", "Ubuntu-RI", "Ubuntu-M", "Ubuntu-MI", "Ubuntu-B", "Ubuntu-BI"]
+            },
+             "Système": {
+                type: 'system',
+                variants: ["Arial", "Comic Sans MS", "Verdana", "Calibri", "Trebuchet MS"]
+            }
+        };
+
+        // Cible directement la section des outils pour y injecter les boutons
+        const container = document.querySelector('#reading-content .tool-section');
+        if (!container) return; // Sécurité si le conteneur n'est pas trouvé
+        container.innerHTML = ''; // Vide le conteneur
+
+        // 1. Bouton "Par Défaut"
+        const defaultWrapper = document.createElement('div');
+        defaultWrapper.className = 'font-family-wrapper';
+        const defaultBtn = document.createElement('button');
+        defaultBtn.className = 'font-family-btn';
+        defaultBtn.textContent = 'Par Défaut';
+        defaultBtn.dataset.font = 'default';
+        defaultBtn.addEventListener('click', () => this.setFontFamily('default', 'default'));
+        defaultWrapper.appendChild(defaultBtn);
+        container.appendChild(defaultWrapper);
+
+        // 2. Boutons pour chaque famille de police
+        for (const familyName in fontFamilies) {
+            const familyData = fontFamilies[familyName];
+            const wrapper = document.createElement('div');
+            wrapper.className = 'font-family-wrapper';
+
+            const btn = document.createElement('button');
+            btn.className = 'font-family-btn';
+            btn.textContent = familyName;
+            btn.dataset.family = familyName;
+
+            const selector = document.createElement('select');
+            selector.className = 'font-variant-selector hidden';
+            selector.dataset.family = familyName;
+
+            const placeholder = document.createElement('option');
+            placeholder.value = "";
+            placeholder.textContent = `Choisir ${familyName}`;
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            selector.appendChild(placeholder);
+
+            familyData.variants.forEach(variant => {
+                const option = document.createElement('option');
+                option.value = variant;
+                option.textContent = variant.replace(/-/g, ' ');
+                selector.appendChild(option);
+            });
+
+            wrapper.appendChild(btn);
+            wrapper.appendChild(selector);
+            container.appendChild(wrapper);
         }
 
-        openDyslexicFonts.forEach(font => {
-            const option = document.createElement('option');
-            option.value = font;
-            option.textContent = font.replace(/-/g, ' ').replace(/OpenDyslexic(Alta)?(Mono)?/, 'OpenDyslexic $1 $2 ').trim(); // Format for display
-            fontSelector.appendChild(option);
+        // 3. Bouton "Mais que fait la police"
+        const readmeWrapper = document.createElement('div');
+        readmeWrapper.className = 'font-family-wrapper';
+        const readmeLink = document.createElement('a');
+        readmeLink.className = 'font-family-btn';
+        readmeLink.textContent = 'Mais que fait la police ?';
+        readmeLink.href = chrome.runtime.getURL('assets/fonts/README.md'); // Assurez-vous que ce chemin est correct
+        readmeLink.target = '_blank';
+        readmeWrapper.appendChild(readmeLink);
+        container.appendChild(readmeWrapper);
+
+        // Après avoir construit le menu, on attache les écouteurs d'événements
+        container.addEventListener('click', (e) => {
+            const target = e.target.closest('.font-family-btn');
+            if (target && target.dataset.family) { // S'assurer que ce n'est pas le bouton "Par Défaut" ou le lien
+                this.toggleFontDropdown(target);
+            }
+        });
+        container.addEventListener('change', (e) => {
+            if (e.target.classList.contains('font-variant-selector')) {
+                const selectedFont = e.target.value;
+                if (selectedFont) {
+                    this.setFontFamily(selectedFont, e.target.dataset.family);
+                }
+            }
         });
     }
 
-    setFontFamily(font, targetElement) {
-        // Remove active class from all font buttons first
-        document.querySelectorAll('.font-selection-group button').forEach(btn => btn.classList.remove('active'));
-        // Add active class to the current selected element (button or openDyslexicButton)
-        if (targetElement) {
-            targetElement.classList.add('active');
-        }
+    toggleFontDropdown(button) {
+        const family = button.dataset.family;
+        const wrapper = button.closest('.font-family-wrapper');
+        if (!wrapper) return;
 
+        const selector = wrapper.querySelector('.font-variant-selector');
+        if (!selector) return;
+
+        // Cache tous les autres menus déroulants
+        document.querySelectorAll('.font-variant-selector').forEach(s => {
+            if (s !== selector) {
+                s.classList.add('hidden');
+            }
+        });
+
+        selector.classList.toggle('hidden');
+    }
+
+    setFontFamily(font, familyGroup) {
+        document.querySelectorAll('.font-family-btn').forEach(btn => btn.classList.remove('active'));
+        const activeButton = document.querySelector(`.font-family-btn[data-family="${familyGroup}"]`) || document.querySelector(`.font-family-btn[data-font="default"]`);
+        if (activeButton) activeButton.classList.add('active');
+        
         this.currentSettings.reading.fontFamily = font;
         this.applySetting('fontFamily', font);
     }
@@ -271,10 +461,6 @@ class AccessibilityPopup {
             content.classList.remove('active');
         });
         document.getElementById(`${category}-content`).classList.add('active');
-
-        // Hide font selector if switching categories
-        document.getElementById('fontSelector').classList.add('hidden');
-        document.getElementById('fontSelector').value = "";
     }
 
     updateLetterSpacing(spacing) {
@@ -379,7 +565,7 @@ class AccessibilityPopup {
     }
 
     handleToggleChange(settingId, isEnabled) {
-        // Mapper les IDs aux chemins de settings
+        // Fait correspondre les IDs des éléments HTML aux chemins dans l'objet de paramètres
         const settingMap = {
             'highlightTitles': 'vision.highlightTitles',
             'highlightLinks': 'vision.highlightLinks',
@@ -403,19 +589,19 @@ class AccessibilityPopup {
         const settingPath = settingMap[settingId];
         if (settingPath) {
             this.setNestedProperty(this.currentSettings, settingPath, isEnabled);
-            // We only save the settings here. The "apply" action will be triggered
-            // by more specific functions or the "Apply All" button.
+            // Nous ne faisons que sauvegarder les paramètres ici. L'action "apply" sera déclenchée
+            // par des fonctions plus spécifiques ou par le bouton "Appliquer tout".
             this.saveSettings();
             
-            // --- Gérer l'exclusion mutuelle ---
+            // --- Logique pour gérer l'exclusion mutuelle entre les modes de navigation ---
             if (isEnabled) {
                 if (settingId === 'skipLinks') {
-                    // Si les liens d'évitement sont activés, désactiver la navigation au clavier
+                    // Si les liens d'évitement sont activés, on désactive la navigation au clavier
                     document.getElementById('caretBrowsing').checked = false;
                     this.setNestedProperty(this.currentSettings, settingMap['caretBrowsing'], false);
                     this.applySetting('caretBrowsing', false);
                 } else if (settingId === 'caretBrowsing') {
-                    // Si la navigation au clavier est activée, désactiver les liens d'évitement
+                    // Si la navigation au clavier est activée, on désactive les liens d'évitement
                     document.getElementById('skipLinks').checked = false;
                     this.setNestedProperty(this.currentSettings, settingMap['skipLinks'], false);
                     this.applySetting('skipLinks', false);
@@ -426,7 +612,7 @@ class AccessibilityPopup {
 
     exportSettings() {
         console.log('Exporting settings...');
-        // Use a deep copy of currentSettings to be safe
+        // Utilise une copie profonde de currentSettings pour plus de sécurité
         const settingsToExport = JSON.stringify(this.currentSettings, null, 2);
         const blob = new Blob([settingsToExport], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -454,7 +640,7 @@ class AccessibilityPopup {
                 const importedSettings = JSON.parse(e.target.result);
                 console.log('Successfully parsed imported settings:', importedSettings);
 
-                // Basic validation could be added here to check if the structure is correct
+                // Une validation de base pourrait être ajoutée ici pour vérifier la structure du fichier
 
                 this.currentSettings = importedSettings;
                 await this.saveSettings();
@@ -469,7 +655,7 @@ class AccessibilityPopup {
         };
         reader.readAsText(file);
 
-        // Reset the file input so the 'change' event fires again for the same file
+        // Réinitialise le champ de fichier pour que l'événement 'change' se déclenche à nouveau pour le même fichier
         event.target.value = '';
     }
 
@@ -491,27 +677,27 @@ class AccessibilityPopup {
             return;
         }
 
-        // Check if the tab is a restricted Chrome page where content scripts don't run
+        // Vérifie si l'onglet est une page Chrome restreinte où les scripts de contenu ne peuvent pas s'exécuter
         if (tab.url && (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('about:'))) {
             console.warn('sendMessageToContentScript: Content scripts cannot run on this type of page:', tab.url);
-            // Optionally, display a message to the user in the popup itself
+            // Optionnellement, on pourrait afficher un message à l'utilisateur dans le popup
             return;
         }
 
         const MAX_RETRIES = 3;
-        const RETRY_DELAY_MS = 500; // 500ms delay
+        const RETRY_DELAY_MS = 500; // Délai de 500ms
 
         for (let i = 0; i < MAX_RETRIES; i++) {
             try {
-                // We expect a response to know if the receiving end exists
+                // Nous attendons une réponse pour savoir si le script de contenu est prêt
                 const response = await chrome.tabs.sendMessage(tab.id, message);
                 console.log('sendMessageToContentScript: Message sent successfully to content script. Response:', response);
-                return; // Message sent successfully
+                return; // Le message a été envoyé avec succès
             } catch (error) {
                 if (error.message.includes('Could not establish connection. Receiving end does not exist.')) {
                     console.warn(`sendMessageToContentScript: Content script not ready. Retrying... (${i + 1}/${MAX_RETRIES}) for message:`, message);
                     if (i < MAX_RETRIES - 1) {
-                        // Wait before retrying
+                        // Attend avant de réessayer
                         await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
                     } else {
                         console.error('sendMessageToContentScript: Max retries reached. Content script did not respond for message:', message);
@@ -519,15 +705,15 @@ class AccessibilityPopup {
                     }
                 } else {
                     console.error('sendMessageToContentScript: An unexpected error occurred while sending message:', message, 'Error:', error);
-                    return; // Other error, no retry
+                    return; // Autre erreur, pas de nouvelle tentative
                 }
             }
         }
     }
 
     async applySetting(setting, value) {
-        // Only send message if it's not a toggle being handled by handleToggleChange
-        // to avoid sending incomplete data.
+        // N'envoie un message que si ce n'est pas un toggle géré par handleToggleChange,
+        // pour éviter d'envoyer des données incomplètes.
         if (setting !== 'focusIndicator' && setting !== 'bigCursor' && setting !== 'readingGuide') {
             await this.sendMessageToContentScript({
                 action: 'applySetting',
@@ -535,7 +721,7 @@ class AccessibilityPopup {
                 value: value
             });
         }
-        // Sauvegarder les settings
+        // Sauvegarde les paramètres
         await this.saveSettings();
     }
 
@@ -569,7 +755,7 @@ class AccessibilityPopup {
 
     updateUI() {
         console.log('updateUI called.');
-        // Mettre à jour l'UI avec les settings actuels
+        // Met à jour l'interface utilisateur avec les paramètres actuels
         const settings = this.currentSettings;
 
         // Taille de police
@@ -584,34 +770,24 @@ class AccessibilityPopup {
         document.querySelectorAll('.saturation-btn').forEach(btn => btn.classList.remove('active'));
         document.querySelector(`[data-saturation="${settings.vision.saturation}"]`)?.classList.add('active');
 
-        // Font Family
+        // Mise à jour de l'interface pour la police
         const currentFont = settings.reading.fontFamily;
-        let fontButtonFound = false;
-
-        document.querySelectorAll('.font-selection-group button').forEach(btn => {
-            btn.classList.remove('active');
+        document.querySelectorAll('.font-family-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.font-variant-selector').forEach(sel => {
+            sel.classList.add('hidden');
+            sel.value = "";
         });
 
-        document.querySelectorAll('.font-selection-group button').forEach(btn => {
-            if (btn.dataset.font === currentFont) {
-                btn.classList.add('active');
-                fontButtonFound = true;
-            } else {
-                btn.classList.remove('active');
+        if (currentFont === 'default') {
+            document.querySelector('.font-family-btn[data-font="default"]')?.classList.add('active');
+        } else if (currentFont) {
+            const selector = Array.from(document.querySelectorAll('.font-variant-selector')).find(s => Array.from(s.options).some(o => o.value === currentFont));
+            if (selector) {
+                const family = selector.dataset.family;
+                const familyBtn = document.querySelector(`.font-family-btn[data-family="${family}"]`);
+                familyBtn?.classList.add('active');
+                selector.value = currentFont;
             }
-        });
-
-        const openDyslexicButton = document.getElementById('openDyslexicButton');
-        const fontSelector = document.getElementById('fontSelector');
-
-        if (currentFont && fontSelector && !fontButtonFound) {
-            // If the current font is an OpenDyslexic font (not default or dyslexia button)
-            fontSelector.value = currentFont;
-            if (openDyslexicButton) openDyslexicButton.classList.add('active');
-            fontSelector.classList.remove('hidden'); // Ensure dropdown is visible if an OpenDyslexic font is selected
-        } else if (fontSelector) {
-            fontSelector.classList.add('hidden'); // Hide dropdown if default or dyslexia is active
-            fontSelector.value = "";
         }
 
         // Espacement des lettres
@@ -658,13 +834,8 @@ class AccessibilityPopup {
     }
 }
 
-// Initialiser le popup quand le DOM est chargé
+// Initialise le popup lorsque le DOM est chargé
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('DOMContentLoaded fired, attempting to initialize AccessibilityPopup.');
-    try {
-        const popup = new AccessibilityPopup();
-        popup.setupImportExportListeners(); // Call the new setup function
-    } catch (error) {
-        console.error('Error during AccessibilityPopup instantiation:', error);
-    }
+    const popup = new AccessibilityPopup();
+    popup.setupImportExportListeners();
 });
