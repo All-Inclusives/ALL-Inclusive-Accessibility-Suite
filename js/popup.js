@@ -2,6 +2,7 @@ class AccessibilityPopup {
     constructor() {
         this.isTtsEnabled = false;
         this.currentSettings = {};
+        this.isDirty = false; // Pour suivre les changements non appliqués
         this.init();
     }
 
@@ -10,6 +11,7 @@ class AccessibilityPopup {
         await this.loadSettings();
         this.loadTtsState();
         this.setupEventListeners();
+        this.setDirtyState(false); // Assure que le bouton est propre au démarrage
         this.updateUI();
     }
 
@@ -94,11 +96,13 @@ class AccessibilityPopup {
         // Espacement des lettres
         document.getElementById('letterSpacingSlider').addEventListener('input', (e) => {
             this.updateLetterSpacing(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Hauteur de ligne
         document.getElementById('lineHeightSlider').addEventListener('input', (e) => {
             this.updateLineHeight(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Hauteur du guide de lecture
@@ -109,36 +113,43 @@ class AccessibilityPopup {
         // Couleur du guide de lecture
         document.getElementById('readingGuideColor').addEventListener('input', (e) => {
             this.updateReadingGuideColor(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Opacité du guide de lecture
         document.getElementById('readingGuideOpacitySlider').addEventListener('input', (e) => {
             this.updateReadingGuideOpacity(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Couleur du curseur agrandi
         document.getElementById('bigCursorColor').addEventListener('input', (e) => {
             this.updateBigCursorColor(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Taille du curseur agrandi
         document.getElementById('bigCursorSizeSlider').addEventListener('input', (e) => {
             this.updateBigCursorSize(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Couleur de l'indicateur de focus
         document.getElementById('focusIndicatorColor').addEventListener('input', (e) => {
             this.updateFocusIndicatorColor(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Largeur de l'indicateur de focus
         document.getElementById('focusIndicatorWidthSlider').addEventListener('input', (e) => {
             this.updateFocusIndicatorWidth(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Taille de police
         document.getElementById('fontSizeSlider').addEventListener('input', (e) => {
             this.updateFontSize(e.target.value);
+            this.setDirtyState(true);
         });
 
         // Boutons de taille
@@ -146,6 +157,7 @@ class AccessibilityPopup {
             btn.addEventListener('click', (e) => {
                 const action = e.target.dataset.action;
                 this.handleSizeAction(action);
+                this.setDirtyState(true);
             });
         });
 
@@ -153,6 +165,7 @@ class AccessibilityPopup {
         document.querySelectorAll('.contrast-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 this.setContrast(e.target.dataset.contrast, e);
+                this.setDirtyState(true);
             });
         });
 
@@ -160,6 +173,7 @@ class AccessibilityPopup {
         document.querySelectorAll('.saturation-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 this.setSaturation(e.target.dataset.saturation, e);
+                this.setDirtyState(true);
             });
         });
 
@@ -169,6 +183,7 @@ class AccessibilityPopup {
         document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
             checkbox.addEventListener('change', (e) => {
                 this.handleToggleChange(e.target.id, e.target.checked);
+                this.setDirtyState(true);
             });
         });
 
@@ -447,6 +462,12 @@ class AccessibilityPopup {
         
         this.currentSettings.reading.fontFamily = font;
         this.applySetting('fontFamily', font);
+    }
+
+    setDirtyState(isDirty) {
+        this.isDirty = isDirty;
+        const applyBtn = document.getElementById('applyAll');
+        applyBtn.classList.toggle('dirty', this.isDirty);
     }
 
     switchCategory(category) {
@@ -733,12 +754,15 @@ class AccessibilityPopup {
     }
 
     async applyAllSettings() {
+        // 1. Sauvegarde les paramètres actuels
+        await this.saveSettings();
+        this.setDirtyState(false); // Les changements sont appliqués, le bouton redevient propre
+
+        // 2. Envoie un message au script de contenu pour rafraîchir la page
         await this.sendMessageToContentScript({
-            action: 'applyAllSettings',
-            settings: this.currentSettings
+            action: 'reloadPage'
         });
 
-        await this.saveSettings();
     }
 
     async resetAllSettings() {
@@ -746,6 +770,7 @@ class AccessibilityPopup {
             this.currentSettings = this.getDefaultSettings();
             await this.saveSettings();
             this.updateUI();
+            this.setDirtyState(false); // Après un reset, tout est propre
 
             await this.sendMessageToContentScript({
                 action: 'resetAllSettings'

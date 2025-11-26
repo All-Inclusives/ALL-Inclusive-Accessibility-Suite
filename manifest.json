@@ -19,6 +19,13 @@
     "default_popup": "popup.html",
     "default_title": "Ouvrir le menu d'accessibilité"
   },
+  "icons": {
+    "16": "src/logo.png",
+    "32": "src/logo.png",
+    "48": "src/logo.png",
+    "128": "src/logo.png"
+  },
+
   "background": {
     "service_worker": "js/background.js"
   },

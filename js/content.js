@@ -119,7 +119,11 @@ class ContentScriptApp {
     
         // Applique le filtre à tous les enfants directs de <body>, en excluant notre lien d'évitement.
         // Cela évite de créer un contexte d'empilement sur le body lui-même.
-        const filterStyle = `body > *:not(#${skipLinkId}) { filter: ${filterValue} !important; }`;
+        const readingGuideTopId = 'all-inclusive-reading-guide-top';
+        const readingGuideBottomId = 'all-inclusive-reading-guide-bottom';
+        const filterStyle = `body > *:not(#${skipLinkId}):not(#${readingGuideTopId}):not(#${readingGuideBottomId}) { 
+            filter: ${filterValue} !important; 
+        }`;
         this._updateDynamicStyle('filters', filterStyle);
         console.log("ContentScriptApp: Applied filter style:", filterStyle);
     }
@@ -623,6 +627,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     } else if (request.action === 'resetAllSettings') {
         contentAppInstance.resetAllSettings();
         contentAppInstance._resetReadingGuide(); // Réinitialise explicitement le guide
+    } else if (request.action === 'reloadPage') {
+        location.reload();
     }
     // Accuse réception du message.
     // Pour un applySetting asynchrone, la réponse est envoyée dans le bloc .then()
