@@ -1,4 +1,4 @@
-# All-Inclusive Accessibility Suite
+# All-Inclusive Outil d'accessibilité tout en un.
 
 **All-Inclusive Accessibility Suite** est une extension de navigateur complète conçue pour rendre le web plus accessible à tous. Elle offre une large gamme d'outils personnalisables pour adapter l'expérience de navigation aux besoins spécifiques des utilisateurs, en se concentrant sur les handicaps visuels, moteurs, et cognitifs.
 
