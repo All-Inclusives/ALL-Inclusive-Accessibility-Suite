@@ -1,70 +1,54 @@
-# All-Inclusive Outil d'accessibilité tout en un.
+# All-Inclusive Accessibility Suite
 
-**All-Inclusive Accessibility Suite** est une extension de navigateur complète conçue pour rendre le web plus accessible à tous. Elle offre une large gamme d'outils personnalisables pour adapter l'expérience de navigation aux besoins spécifiques des utilisateurs, en se concentrant sur les handicaps visuels, moteurs, et cognitifs.
+**Transformez votre expérience de navigation avec All-Inclusive, la suite d'outils d'accessibilité web complète et personnalisable. Conçue pour répondre à un large éventail de besoins, cette extension vous redonne le contrôle total sur la manière dont vous interagissez avec le web.**
 
-## Objectif
+Que vous ayez des besoins spécifiques liés à la vision, à la lecture, à la motricité ou à la cognition, All-Inclusive vous fournit les outils pour adapter n'importe quelle page web à vos préférences.
 
-L'objectif de cette extension est de fournir un contrôle granulaire sur l'apparence et le comportement des pages web, conformément aux principes du RGAA (Référentiel Général d'Amélioration de l'Accessibilité). Elle vise à surmonter les barrières communes en matière d'accessibilité en permettant aux utilisateurs de :
+---
 
-- Modifier l'affichage pour une meilleure lisibilité.
-- Adapter la navigation pour différents modes d'interaction.
-- Réduire les distractions et simplifier le contenu.
+## ✨ Fonctionnalités Principales
 
-## Fonctionnalités
+Notre suite est organisée en quatre catégories intuitives pour un accès simple et rapide aux fonctionnalités dont vous avez besoin.
 
-L'extension est organisée en quatre catégories pour une utilisation intuitive.
+### 👁️ Pour la Vision
+- **Taille du Texte :** Ajustez dynamiquement la taille des polices avec un slider précis ou des boutons A+/A- pour un confort de lecture optimal.
+- **Contraste des Couleurs :** Améliorez la lisibilité avec des modes de contraste prédéfinis : Sombre, Clair, et Élevé.
+- **Saturation des Couleurs :** Modifiez l'intensité des couleurs avec des modes Saturation Élevée, Faible, ou passez en Monochrome pour réduire la charge visuelle.
+- **Mise en Évidence :** Faites ressortir les éléments importants en surlignant automatiquement les titres et les liens.
 
-### 👁️ Vision
+### 📖 Pour la Lecture
+- **Polices Adaptées :** Choisissez parmi une large sélection de polices conçues pour la lisibilité, incluant **OpenDyslexic, Atkinson Hyperlegible, Lexend, Luciole**, et bien d'autres.
+- **Ajustement des Espacements :** Réglez finement l'espacement entre les lettres et la hauteur des lignes pour aérer le texte et faciliter la lecture.
+- **Guide de Lecture :** Activez un guide (ligne ou cadre) qui suit votre souris pour vous aider à rester concentré sur la ligne que vous lisez. Personnalisez sa hauteur, sa couleur et son opacité.
 
-- **Agrandissement des textes** : Ajustez la taille de la police sur l'ensemble du site.
-- **Contrastes** : Appliquez des filtres pour améliorer la lisibilité, avec plusieurs modes :
-  - `Contraste élevé`
-  - `Couleurs inversées` (mode sombre)
-  - `Contraste léger`
-- **Saturation** : Modifiez l'intensité des couleurs pour réduire la fatigue visuelle :
-  - `Désaturé`
-  - `Niveaux de gris`
-  - `Haute saturation`
-- **Mise en évidence** : Soulignez visuellement les éléments importants :
-  - `Surligner les titres`
-  - `Surligner les liens`
+### ⌨️ Pour la Navigation & le Clavier
+- **Curseur Agrandissable :** Ne perdez plus jamais votre curseur de vue. Augmentez sa taille et changez sa couleur.
+- **Indicateur de Focus :** Mettez en évidence l'élément actuellement sélectionné au clavier avec un cadre visible et personnalisable.
+- **Aides à la Navigation :** Activez les liens d'évitement pour naviguer plus vite dans les pages ou utilisez la navigation au clavier (Caret Browsing) pour vous déplacer dans le texte avec les flèches.
 
-### 📖 Lecture
+### 🧠 Pour le Cognitif
+- **Réduire les Animations :** Stoppez les animations, les GIFs et les vidéos en lecture automatique pour un environnement de navigation plus calme.
+- **Simplifier la Page :** Supprimez les éléments superflus pour vous concentrer sur le contenu principal.
+- **Masquer les Images :** Cachez les images et autres médias pour une expérience de lecture centrée sur le texte.
 
-- **Changement de police** : Choisissez parmi une sélection de polices conçues pour la lisibilité (OpenDyslexic, Andika, Lexend, etc.) ou des polices système standard.
-- **Ajustement des espacements** : Modifiez l'espacement entre les lettres et la hauteur des lignes pour aérer le texte.
-- **Guide de lecture** : Affichez une ligne ou un cadre de lecture qui suit le curseur pour aider à la concentration. La couleur, la hauteur et l'opacité sont personnalisables.
+---
 
-### ♿ Mobilité
+## 🚀 Fonctionnalités Uniques
 
-- **Curseur agrandi** : Augmentez la taille du curseur de la souris et changez sa couleur pour une meilleure visibilité.
-- **Indicateur de focus** : Renforcez la mise en évidence de l'élément qui a le focus lors de la navigation au clavier. La couleur et l'épaisseur sont personnalisables.
-- **Liens d'évitement** : Ajoutez un lien "Aller au contenu principal" en haut de page pour une navigation plus rapide.
-- **Navigation au curseur (Caret Browsing)** : Activez un curseur textuel pour naviguer dans la page comme dans un éditeur de texte.
+- **Activation/Désactivation Globale :** Activez ou désactivez toutes les fonctionnalités d'un simple clic ou avec le raccourci clavier **`Ctrl+Shift+E`**.
+- **Lecteur d'Écran Intégré (TTS) :** Activez une synthèse vocale simple pour lire le texte des éléments que vous survolez.
+- **Profils Personnalisés :** **Exportez** votre configuration idéale dans un fichier et **importez-la** sur n'importe quel autre ordinateur. Ne perdez plus jamais vos réglages !
+- **Réinitialisation Facile :** Revenez aux paramètres par défaut à tout moment.
 
-### 🧠 Cognitif
+---
 
-- **Arrêter les animations** : Bloquez les animations, transitions et GIFs pour réduire les distractions.
-- **Simplifier la page** : Appliquez un mode lecture qui tente de réorganiser la page pour se concentrer sur le contenu principal.
-- **Masquer les images** : Cachez les images, vidéos et autres médias pour une interface épurée.
+## 🛠️ Comment l'utiliser ?
 
-## Fonctionnalités additionnelles
+1.  Cliquez sur l'icône de l'extension dans votre barre d'outils pour ouvrir le panneau de contrôle.
+2.  Utilisez l'interrupteur principal pour activer ou désactiver l'extension.
+3.  Naviguez dans les catégories (Vision, Lecture, etc.) pour trouver l'outil que vous souhaitez.
+4.  Ajustez les paramètres. Les changements sont appliqués instantanément sur la page !
+5.  Une fois votre configuration parfaite trouvée, utilisez le bouton "Exporter" pour la sauvegarder.
 
-- **Activation/Désactivation rapide** : Activez ou désactivez toutes les fonctionnalités d'un seul clic ou via le raccourci clavier `Ctrl+Shift+E`.
-- **Lecteur d'écran (Popup)** : Un lecteur d'écran intégré au menu de l'extension pour vocaliser les options survolées.
-- **Import/Export de profils** : Sauvegardez votre configuration personnalisée dans un fichier et importez-la sur un autre appareil.
+Développé avec ❤️ par [Bruno Ecard//All_Inclusive].
 
-## Installation
-
-1. Clonez ou téléchargez ce dépôt.
-2. Ouvrez votre navigateur (basé sur Chromium : Chrome, Edge, Brave, etc.).
-3. Accédez à la page des extensions (`chrome://extensions` ou `edge://extensions`).
-4. Activez le **Mode développeur**.
-5. Cliquez sur **"Charger l'extension non empaquetée"**.
-6. Sélectionnez le dossier du projet.
-
-L'icône de l'extension apparaîtra dans votre barre d'outils, prête à être utilisée !
-
-## Comment contribuer ?
-
-Les contributions sont les bienvenues ! Que ce soit pour signaler un bug, suggérer une nouvelle fonctionnalité ou soumettre une pull request, n'hésitez pas à participer à l'amélioration de cet outil.

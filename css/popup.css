@@ -19,6 +19,31 @@
     --danger-light: #f8d7da;
 }
 
+/* --- NOUVEAU : Déclaration des polices pour les utiliser dans le popup --- */
+/* Note : On ne déclare que la variante "Regular" de chaque police, car c'est suffisant pour l'aperçu sur les boutons. */
+@font-face { font-family: 'Andika-Regular'; src: url('../assets/fonts/Andika/Andika-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson-Hyperlegible-Regular'; src: url('../assets/fonts/Atkinson/Atkinson-Hyperlegible-Regular-102a.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend-Regular'; src: url('../assets/fonts/Lexend/Lexend-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Luciole-Regular'; src: url('../assets/fonts/Luciole/Luciole-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'OpenDyslexic-Regular'; src: url('../assets/fonts/Opendyslexic/OpenDyslexic-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Ubuntu-R'; src: url('../assets/fonts/Ubuntu/Ubuntu-R.woff2') format('woff2'); }
+
+/*
+   Correction du nom de la police pour Atkinson Hyperlegible.
+   Le fichier s'appelle "Atkinson-Hyperlegible-Regular-102a.woff2",
+   mais le nom de la police que nous utilisons dans le JS est "Atkinson-Hyperlegible-Regular".
+   Cette règle fait le lien.
+*/
+@font-face {
+    font-family: 'Atkinson-Hyperlegible-Regular';
+    src: url('../assets/fonts/Atkinson/Atkinson-Hyperlegible-Regular-102a.woff2') format('woff2');
+}
+/* Correction pour Ubuntu */
+@font-face {
+    font-family: 'Ubuntu-R';
+    src: url('../assets/fonts/Ubuntu/Ubuntu-R.woff2') format('woff2');
+}
+
 /* Réinitialisation et styles de base */
 * {
     margin: 0;
@@ -100,6 +125,20 @@ body {
     width: 32px; /* Même taille que le logo */
     height: 32px; /* Même taille que le logo */
     fill: white; /* Couleur de l'icône */
+}
+
+/* --- NOUVEAU : Style pour le Gravatar du développeur --- */
+.developer-gravatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%; /* Rend l'image parfaitement ronde */
+    border: 2px solid white; /* Ajoute une petite bordure blanche pour la faire ressortir */
+    margin-left: 10px; /* Ajoute un espace à gauche pour l'éloigner du toggle */
+    transition: transform 0.2s ease-in-out;
+}
+
+.header-action-btn:hover .developer-gravatar {
+    transform: scale(1.1); /* Effet de zoom au survol */
 }
 
 /* Style pour l'interrupteur général */
@@ -205,9 +244,18 @@ body {
 /* Cible la section des polices pour la transformer en grille */
 #reading-content .tool-section:first-of-type {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(5, 1fr); /* Crée une grille de 5 colonnes */
+    gap: 8px; /* Espace entre les boutons */
     align-content: start; /* Empêche les éléments de s'étirer verticalement */
+}
+
+/* Fait en sorte que le bouton "Mais que fait la police ?" s'étende sur 2 colonnes */
+#font-readme-wrapper {
+    grid-column: span 2;
+}
+
+.font-family-wrapper {
+    width: 100%;
 }
 
 .tool-section:last-child {
@@ -299,6 +347,28 @@ input[type="range"] {
     text-decoration: none;
     color: var(--dark-bg);
     display: block; /* S'assure que les liens <a> se comportent comme des blocs */
+    box-sizing: border-box; /* Assure que le padding ne dépasse pas */
+
+    /* --- NOUVEAU : Harmonisation de la taille et de la hauteur --- */
+    font-size: 16px; /* Augmente la taille de la police */
+    height: 42px; /* Fixe une hauteur commune pour tous les boutons */
+    display: flex; /* Permet de centrer le contenu */
+    align-items: center; /* Centre le texte verticalement */
+    justify-content: center; /* Centre le texte horizontalement */
+}
+
+/* --- NOUVEAU : Exception pour le bouton OpenDyslexic --- */
+.font-family-btn[data-family="OpenDyslexic"] {
+    height: 50px; /* Donne une hauteur légèrement supérieure */
+}
+
+
+
+/* Style pour le bouton "Mais que fait la police ?" avec un fond vert pâle et en gras */
+#font-readme-wrapper .font-family-btn {
+    font-weight: bold;
+    background-color: var(--success-light);
+    border-color: var(--success-color);
 }
 
 .font-variant-selector {

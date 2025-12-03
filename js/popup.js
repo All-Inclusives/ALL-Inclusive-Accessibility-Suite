@@ -245,10 +245,6 @@ class AccessibilityPopup {
         this.isExtensionEnabled = isEnabled;
         await chrome.storage.local.set({ isExtensionEnabled: this.isExtensionEnabled });
 
-        // Mettre à jour l'icône
-        const iconPath = isEnabled ? "src/logo.png" : "src/logo-disabled.png";
-        chrome.action.setIcon({ path: iconPath });
-
         // Envoyer le message au script de contenu
         await this.sendMessageToContentScript({
             action: 'set-enabled-state',
@@ -368,10 +364,6 @@ class AccessibilityPopup {
         // Ces noms doivent correspondre à ceux définis dans votre CSS (via @font-face).
         // J'ai mis des noms probables, mais vous devez les vérifier.
         const fontFamilies = {
-            "ADYS": {
-                type: 'web',
-                variants: ["ADYSV6-Regular", "ADYSV6-Bold"]
-            },
             "Andika": {
                 type: 'web',
                 variants: ["Andika-Regular", "Andika-Bold", "Andika-Italic", "Andika-BoldItalic", "Andika-Medium", "Andika-SemiBold"]
@@ -379,10 +371,6 @@ class AccessibilityPopup {
             "Atkinson": {
                 type: 'web',
                 variants: ["Atkinson-Hyperlegible-Regular", "Atkinson-Hyperlegible-Bold", "Atkinson-Hyperlegible-Italic", "Atkinson-Hyperlegible-BoldItalic"]
-            },
-            "Bookerly": {
-                type: 'web',
-                variants: ["Bookerly", "Bookerly-Italic", "Bookerly-Bold", "Bookerly-BoldItalic"]
             },
             "Lexend": {
                 type: 'web',
@@ -399,14 +387,6 @@ class AccessibilityPopup {
                     "OpenDyslexicAlta-Regular", "OpenDyslexicAlta-Bold", "OpenDyslexicAlta-Italic", "OpenDyslexicAlta-BoldItalic",
                     "OpenDyslexicMono-Regular"
                 ]
-            },
-            "Sylexiad": {
-                type: 'web',
-                variants: ["SylexiadSerifMedium", "SylexiadSerifMedium-Italic", "SylexiadSerifMedium-Bold", "SylexiadSerifMedium-BoldItalic"]
-            },
-            "Tiresias": {
-                type: 'web',
-                variants: ["Tiresias-Infofont", "Tiresias-Infofont-Italic"]
             },
             "Ubuntu": {
                 type: 'web',
@@ -445,6 +425,17 @@ class AccessibilityPopup {
             btn.textContent = familyName;
             btn.dataset.family = familyName;
 
+            // --- NOUVEAU : Applique le style de police directement sur le bouton ---
+            if (familyData.type === 'web') {
+                // Pour les polices web, on prend la première variante (souvent "Regular") comme aperçu.
+                btn.style.fontFamily = `'${familyData.variants[0]}', sans-serif`;
+            } else if (familyData.type === 'system') {
+                // Pour les polices système, on utilise la première de la liste (Arial).
+                if (familyName === 'Système') {
+                    btn.style.fontFamily = 'Arial, sans-serif';
+                }
+            }
+
             const selector = document.createElement('select');
             selector.className = 'font-variant-selector hidden';
             selector.dataset.family = familyName;
@@ -470,6 +461,7 @@ class AccessibilityPopup {
 
         // 3. Bouton "Mais que fait la police"
         const readmeWrapper = document.createElement('div');
+        readmeWrapper.id = 'font-readme-wrapper'; // Ajout d'un ID pour le ciblage CSS
         readmeWrapper.className = 'font-family-wrapper';
         const readmeLink = document.createElement('a');
         readmeLink.className = 'font-family-btn';
@@ -669,10 +661,7 @@ class AccessibilityPopup {
         const settingPath = settingMap[settingId];
         if (settingPath) {
             this.setNestedProperty(this.currentSettings, settingPath, isEnabled);
-            // Nous ne faisons que sauvegarder les paramètres ici. L'action "apply" sera déclenchée
-            // par des fonctions plus spécifiques ou par le bouton "Appliquer tout".
-            this.saveSettings();
-            
+
             // --- Logique pour gérer l'exclusion mutuelle entre les modes de navigation ---
             if (isEnabled) {
                 if (settingId === 'skipLinks') {
@@ -687,6 +676,9 @@ class AccessibilityPopup {
                     this.applySetting('skipLinks', false);
                 }
             }
+
+            // Applique le changement immédiatement
+            this.applySetting(settingId, isEnabled);
         }
     }
 
@@ -760,8 +752,7 @@ class AccessibilityPopup {
         // Vérifie si l'onglet est une page Chrome restreinte où les scripts de contenu ne peuvent pas s'exécuter
         if (tab.url && (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('about:'))) {
             console.warn('sendMessageToContentScript: Content scripts cannot run on this type of page:', tab.url);
-            // Optionnellement, on pourrait afficher un message à l'utilisateur dans le popup
-            return;
+            return false; // Indique que le message n'a pas pu être envoyé
         }
 
         const MAX_RETRIES = 3;
@@ -772,7 +763,7 @@ class AccessibilityPopup {
                 // Nous attendons une réponse pour savoir si le script de contenu est prêt
                 const response = await chrome.tabs.sendMessage(tab.id, message);
                 console.log('sendMessageToContentScript: Message sent successfully to content script. Response:', response);
-                return; // Le message a été envoyé avec succès
+                return true; // Le message a été envoyé avec succès
             } catch (error) {
                 if (error.message.includes('Could not establish connection. Receiving end does not exist.')) {
                     console.warn(`sendMessageToContentScript: Content script not ready. Retrying... (${i + 1}/${MAX_RETRIES}) for message:`, message);
@@ -781,14 +772,15 @@ class AccessibilityPopup {
                         await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
                     } else {
                         console.error('sendMessageToContentScript: Max retries reached. Content script did not respond for message:', message);
-                        // Optionally, alert the user or change UI state
+                        return false;
                     }
                 } else {
                     console.error('sendMessageToContentScript: An unexpected error occurred while sending message:', message, 'Error:', error);
-                    return; // Autre erreur, pas de nouvelle tentative
+                    return false; // Autre erreur, pas de nouvelle tentative
                 }
             }
         }
+        return false; // N'a pas réussi après toutes les tentatives
     }
 
     async applySetting(setting, value) {

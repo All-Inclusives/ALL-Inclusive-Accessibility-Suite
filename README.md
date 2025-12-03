@@ -1,31 +1,26 @@
-all-inclusive-accessibility-extension/
-│
-├── manifest.json                 # Configuration de l'extension
-├── popup.html                    # Interface du popup
-├── options.html                  # Page des options
+all-inclusive-accessibility-suite/
+│   
+├── manifest.json               # Fichier de configuration de l'extension (V3)
+├── popup.html                  # Interface utilisateur principale
+├── README.md                   # Documentation générale du projet
 │
 ├── css/
-│   ├── popup.css                 # Styles du popup
-│   ├── options.css               # Styles de la page d'options
-│   └── content.css               # Styles injectés dans les pages
+│   ├── popup.css               # Styles pour l'interface utilisateur
+│   └── content.css             # Styles injectés dans les pages web
 │
 ├── js/
-│   ├── background.js             # Script background (si nécessaire)
-│   ├── content.js                # Script injecté dans les pages
-│   ├── popup.js                  # Logique du popup
-│   ├── options.js                # Logique de la page d'options
-│   └── accessibility-core.js     # Code principal désobfusqué
+│   ├── background.js           # Service Worker pour les tâches de fond
+│   ├── content.js              # Script de contenu injecté dans les pages
+│   └── popup.js                # Logique de l'interface utilisateur
 │
-├── icons/                        # Icons de l'extension
-│   ├── icon16.png
-│   ├── icon48.png
-│   ├── icon128.png
-│   └── accessibility-icon.svg    # Icone SVG pour le widget
+├── src/
+│   └── logo.png                # Icône principale de l'extension
 │
 └── assets/
-    ├── fonts/                    # Polices spécialisées
-    │   └── OpenDyslexic3.woff
-    └── images/                   # Images supplémentaires
+    └── fonts/                  # Polices de caractères pour l'accessibilité
+        ├── Andika/
+        ├── ... (autres polices)
+        └── README.md           # Documentation sur les polices
 
 ---
 
@@ -67,17 +62,15 @@ Cette section documente l'architecture technique et les capacités de l'extensio
 *   **Service Worker** : Utilise un Service Worker (`js/background.js`) pour la gestion des événements en arrière-plan, comme l'initialisation des paramètres par défaut au premier lancement.
 *   **Injection de Scripts et Styles** : Le cœur de la fonctionnalité repose sur l'injection dynamique de `js/content.js` et `css/content.css` dans les pages web visitées. Cela permet une modification en temps réel du DOM et des styles pour appliquer les aides d'accessibilité.
 *   **Permissions Requises** :
-    *   `scripting` : Pour exécuter du code sur les pages.
     *   `storage` : Pour la persistance des réglages utilisateur entre les sessions.
     *   `activeTab` : Pour interagir avec l'onglet actif.
     *   `host_permissions` sur `<all_urls>` : Pour fonctionner sur l'ensemble du web.
 
 ### Capacités Fonctionnelles
 
-*   **Interface Utilisateur (Popup)** : L'interface `popup.html` est structurée avec des onglets clairs et des contrôles intuitifs (sliders, boutons, toggles) pour une expérience utilisateur fluide.
-*   **Ressources Web Accessibles** : La police pour dyslexiques (`OpenDyslexic3.woff2`) est embarquée et mise à disposition des pages web via la directive `web_accessible_resources`, assurant son bon chargement.
+*   **Interface Utilisateur (Popup)** : L'interface `popup.html` est structurée avec des onglets clairs et des contrôles intuitifs (sliders, boutons, toggles) pour une expérience utilisateur fluide. Elle inclut également un interrupteur général et une fonction de lecture d'écran (TTS) pour sa propre interface.
+*   **Ressources Web Accessibles** : Les polices de caractères sont embarquées et mises à disposition des pages web via la directive `web_accessible_resources`, assurant leur bon chargement.
 *   **Modularité du Code** : La séparation claire des responsabilités entre les différents fichiers JavaScript (`popup.js` pour l'UI, `content.js` pour la manipulation de page, `background.js` pour la logique de fond) rend le projet maintenable et évolutif.
-*   **Page d'Options** : Une page `options.html` est disponible, suggérant un espace pour des configurations plus avancées ou des informations sur l'extension.
 
 ---
 

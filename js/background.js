@@ -70,13 +70,16 @@ async function toggleExtensionState() {
     const newState = !isExtensionEnabled;
     await chrome.storage.local.set({ isExtensionEnabled: newState });
 
-    // Update icon to give visual feedback
-    const iconPath = newState ? "src/logo.png" : "src/logo-disabled.png"; // Assumes you have a grayscale version
-    chrome.action.setIcon({ path: iconPath });
-
     // Notify the active tab to update its state
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab && tab.id) {
+    if (tab?.id) { // Utilise l'optional chaining pour plus de sécurité
+        // Update icon and popup state for the specific tab
+        if (newState) {
+            await chrome.action.enable(tab.id);
+        } else {
+            await chrome.action.disable(tab.id);
+        }
+
         chrome.tabs.sendMessage(tab.id, {
             action: 'set-enabled-state',
             enabled: newState

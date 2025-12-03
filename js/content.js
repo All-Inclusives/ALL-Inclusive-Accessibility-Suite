@@ -29,10 +29,8 @@ class ContentScriptApp {
         // Structure pour générer les @font-face dynamiquement
         // Le nom de la clé doit correspondre au nom du dossier dans /assets/fonts/
         const fontDefinitions = {
-            "ADYSV6": ["ADYSV6-Regular", "ADYSV6-Bold"],
             "Andika": ["Andika-Regular", "Andika-Bold", "Andika-Italic", "Andika-BoldItalic", "Andika-Medium", "Andika-SemiBold"],
             "Atkinson": ["Atkinson-Hyperlegible-Regular-102a", "Atkinson-Hyperlegible-Bold-102a", "Atkinson-Hyperlegible-Italic-102a", "Atkinson-Hyperlegible-BoldItalic-102a"],
-            "Bookerly": ["Bookerly", "Bookerly-Italic", "Bookerly-Bold", "Bookerly-BoldItalic"],
             "Lexend": ["Lexend-Thin", "Lexend-Light", "Lexend-Regular", "Lexend-Medium", "Lexend-SemiBold", "Lexend-Bold", "Lexend-ExtraBold", "Lexend-Black"],
             "Luciole": ["Luciole-Regular", "Luciole-Bold", "Luciole-Italic", "Luciole-BoldItalic"],
             "Opendyslexic": [
@@ -40,8 +38,6 @@ class ContentScriptApp {
                 "OpenDyslexicAlta-Regular", "OpenDyslexicAlta-Bold", "OpenDyslexicAlta-Italic", "OpenDyslexicAlta-BoldItalic",
                 "OpenDyslexicMono-Regular"
             ],
-            "Sylexiad": ["SylexiadSerifMedium", "SylexiadSerifMedium-Italic", "SylexiadSerifMedium-Bold", "SylexiadSerifMedium-BoldItalic"],
-            "Tiresias": ["Tiresias_Infofont", "Tiresias_Infofont_Italic"],
             "Ubuntu": ["Ubuntu-L", "Ubuntu-LI", "Ubuntu-R", "Ubuntu-RI", "Ubuntu-M", "Ubuntu-MI", "Ubuntu-B", "Ubuntu-BI"]
         };
 
@@ -50,11 +46,9 @@ class ContentScriptApp {
             for (const variant of fontDefinitions[family]) {
                 // Gère les cas spéciaux pour les noms de fichiers
                 let fileName = `${variant}.woff2`;
-                if (family === 'Bookerly' && variant !== 'Bookerly') fileName = `Bookerly ${variant.replace('Bookerly-','')}.woff2`;
                 
                 // Gère les cas spéciaux pour les noms de police (font-family)
                 let fontName = variant;
-                if (family === 'Bookerly') fontName = variant.replace('-', ' ');
                 if (variant === 'Atkinson-Hyperlegible-Regular-102a') fontName = 'Atkinson-Hyperlegible-Regular';
                 if (variant === 'Atkinson-Hyperlegible-Bold-102a') fontName = 'Atkinson-Hyperlegible-Bold';
                 if (variant === 'Atkinson-Hyperlegible-Italic-102a') fontName = 'Atkinson-Hyperlegible-Italic';

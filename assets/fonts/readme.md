@@ -4,18 +4,6 @@
 +Ce document répertorie les différentes polices de caractères incluses dans ce projet, en détaillant leurs spécificités, le public visé, et les informations de licence.
 ---
 
-## 1. ADYS (Access-Dys)
-
-![Aperçu de ADYS](https://www.adys.ch/wp-content/uploads/2020/05/adys-font-banner-1.jpg)
-
-*   **Spécificités** : Police avec empattements (serif) conçue en Suisse. Elle propose des formes de lettres distinctes et un espacement généreux pour améliorer la lisibilité et réduire les confusions.
-*   **Public visé** : Personnes atteintes de dyslexie.
-*   **Type de handicap étayé** : Dyslexie.
-*   **Licence** : Gratuite pour un usage privé et scolaire. Licence commerciale requise pour les autres usages.
-*   **Téléchargement** : https://www.adys.ch/
-
----
-
 ## 2. Andika
 
 ![Aperçu de Andika](https://software.sil.org/andika/wp-content/uploads/sites/31/2022/02/Andika-features-2022.png)
@@ -28,7 +16,7 @@
 
 ---
 
-## 3. Atkinson Hyperlegible
+## 2. Atkinson Hyperlegible
 
 ![Aperçu de Atkinson Hyperlegible](https://brailleinstitute.org/wp-content/uploads/2020/10/AHL-social-media-assets_FB-Post-1200x628-1.jpg)
 
@@ -40,19 +28,7 @@
 
 ---
 
-## 4. Bookerly
-
-![Aperçu de Bookerly](https://ik.imagekit.io/kindle/tr:f-auto,q-100,w-1200/Bookerly_hero_image_desktop_2x_aRk_J-hVd.jpg)
-
-*   **Spécificités** : Police avec empattements (serif) créée par Amazon pour ses liseuses Kindle. Elle est optimisée pour un confort de lecture prolongé sur écran, avec une excellente lisibilité à différentes tailles.
-*   **Public visé** : Lecteurs sur supports numériques (liseuses, tablettes).
-*   **Type de handicap étayé** : Améliore le confort visuel et réduit la fatigue, bénéfique pour tous les lecteurs.
-*   **Licence** : Propriétaire (Amazon). Son usage est généralement limité à l'écosystème Kindle.
-*   **Téléchargement** : Intégrée aux appareils et applications Kindle.
-
----
-
-## 5. Lexend
+## 3. Lexend
 
 ![Aperçu de Lexend](https://www.lexend.com/images/anim-01.gif)
 
@@ -64,7 +40,7 @@
 
 ---
 
-## 6. Luciole
+## 4. Luciole
 
 ![Aperçu de Luciole](https://www.luciole-vision.com/luciole-bandeau.png)
 
@@ -76,7 +52,7 @@
 
 ---
 
-## 7. OpenDyslexic
+## 5. OpenDyslexic
 
 ![Aperçu de OpenDyslexic](https://opendyslexic.org/wp-content/uploads/2022/07/example-1.png)
 
@@ -88,31 +64,7 @@
 
 ---
 
-## 8. Sylexiad
-
-!Aperçu de Sylexiad
-
-*   **Spécificités** : Créée par le Dr. Robert Hillier, cette police a été développée sur la base de recherches sur la lecture et la dyslexie. Elle propose des formes de lettres uniques et un rythme visuel conçu pour aider les lecteurs dyslexiques.
-*   **Public visé** : Adultes et enfants dyslexiques.
-*   **Type de handicap étayé** : Dyslexie.
-*   **Licence** : Licence propriétaire, gratuite pour un usage personnel.
-*   **Téléchargement** : https://www.sylexiad.com/
-
----
-
-## 9. Tiresias
-
-!Aperçu de Tiresias
-
-*   **Spécificités** : Développée à l'origine pour le sous-titrage télévisé destiné aux personnes malvoyantes. Les caractères sont très clairs et lisibles de loin ou à petite taille. `Tiresias Infofont` est optimisée pour les étiquettes et les informations courtes.
-*   **Public visé** : Personnes malvoyantes.
-*   **Type de handicap étayé** : Basse vision.
-*   **Licence** : Licence propriétaire, mais gratuite pour un usage non commercial.
-*   **Téléchargement** : https://www.tiresias.org/fonts/
-
----
-
-## 10. Ubuntu
+## 6. Ubuntu
 
 !Aperçu de Ubuntu
 
@@ -124,5 +76,46 @@
 
 ---
 
-Certaines de ces polices de caractères sont payantes, si vous voulez les retrouver sur votre système parce qu'elles sont celles qui correspondent le mieux à votre besoin, utilisez le lien et procédez à un acchat ou une demande d'utilisation familiale.
+## Autres Polices Notables (Non Incluses)
 
+Pour des questions de licence, certaines polices accessibles ne sont pas utilisées dans cette extension. Vous trouverez ci-dessous les informations les concernant si vous souhaitez les acquérir pour un usage personnel. Si les ayants droits de ces typographies souhaitent ma contacter je serai ravis de travailler avec eux pour rendre celles-ci disponnibles ici.
+
+---
+
+### ADYS (Access-Dys)
+
+![Aperçu de ADYS](https://www.adys.ch/wp-content/uploads/2020/05/adys-font-banner-1.jpg)
+
+*   **Spécificités** : Police avec empattements (serif) conçue en Suisse. Elle propose des formes de lettres distinctes et un espacement généreux pour améliorer la lisibilité et réduire les confusions.
+*   **Public visé** : Personnes atteintes de dyslexie.
+*   **Licence** : Gratuite pour un usage privé et scolaire. Licence commerciale requise pour les autres usages.
+*   **Téléchargement** : https://www.adys.ch/
+
+---
+
+### Bookerly
+
+![Aperçu de Bookerly](https://ik.imagekit.io/kindle/tr:f-auto,q-100,w-1200/Bookerly_hero_image_desktop_2x_aRk_J-hVd.jpg)
+
+*   **Spécificités** : Police avec empattements (serif) créée par Amazon pour ses liseuses Kindle. Elle est optimisée pour un confort de lecture prolongé sur écran.
+*   **Public visé** : Lecteurs sur supports numériques.
+*   **Licence** : Propriétaire (Amazon). Son usage est généralement limité à l'écosystème Kindle.
+*   **Téléchargement** : Intégrée aux appareils et applications Kindle.
+
+---
+
+### Sylexiad
+
+*   **Spécificités** : Créée par le Dr. Robert Hillier, cette police a été développée sur la base de recherches sur la lecture et la dyslexie.
+*   **Public visé** : Adultes et enfants dyslexiques.
+*   **Licence** : Licence propriétaire, gratuite pour un usage personnel.
+*   **Téléchargement** : https://www.sylexiad.com/
+
+---
+
+### Tiresias
+
+*   **Spécificités** : Développée à l'origine pour le sous-titrage télévisé destiné aux personnes malvoyantes. Les caractères sont très clairs et lisibles.
+*   **Public visé** : Personnes malvoyantes.
+*   **Licence** : Licence propriétaire, mais gratuite pour un usage non commercial.
+*   **Téléchargement** : https://www.tiresias.org/fonts/

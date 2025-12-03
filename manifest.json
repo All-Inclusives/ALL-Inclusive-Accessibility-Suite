@@ -6,7 +6,7 @@
   
   "permissions": [
     "activeTab",
-    "storage",
+    "storage"
   ],
   
   "host_permissions": [
@@ -40,7 +40,7 @@
 
   "web_accessible_resources": [
     {
-      "resources": ["assets/fonts/*/*.woff2", "src/logo.png", "assets/fonts/README.md"],
+      "resources": ["assets/fonts/*/*.woff2", "src/logo.png"],
       "matches": ["<all_urls>"]
     }
   ],
