@@ -53,6 +53,7 @@
             <button class="category-btn" data-category="reading">📖 Lecture</button>
             <button class="category-btn" data-category="mobility">⌨️ Navigation & Clavier</button>
             <button class="category-btn" data-category="cognitive">🧠 Cognitive</button>
+            <button class="category-btn" data-category="speech">🔊 Oralisation</button>
         </nav>
 
         <!-- Contenu des catégories -->
@@ -236,6 +237,40 @@
                         <span class="toggle-slider"></span>
                         Masquer les images
                     </label>
+                </div>
+            </div>
+
+            <!-- CATÉGORIE ORALISATION -->
+            <div class="category-content" id="speech-content">
+                <div class="tool-section">
+                    <h3>Langue de la voix</h3>
+                    <p>La voix sera utilisée lorsque vous activez l'oralisation avec le raccourci <kbd>Alt</kbd> + <kbd>S</kbd>.</p>
+                    <div class="select-container">
+                        <label for="tts-language-select">Choisir une langue :</label>
+                        <select id="tts-language-select">
+                            <option value="fr-fr">Français</option>
+                            <option value="en-us">English (US)</option>
+                            <option value="en-gb">English (UK)</option>
+                            <option value="de-de">Deutsch</option>
+                            <option value="es-es">Español</option>
+                            <option value="it-it">Italiano</option>
+                            <option value="pt-br">Português</option>
+                            <option value="zh-cn">中文</option>
+                            <option value="ja-jp">日本語</option>
+                            <option value="ko-kr">한국어</option>
+                            <option value="hi-in">हिन्दी</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="tool-section">
+                    <h3>État du modèle de synthèse vocale</h3>
+                    <div id="tts-model-status">
+                        <p>Statut : <span id="model-status-text">Non chargé</span></p>
+                        <div class="progress-bar-container">
+                            <div id="model-progress-bar" class="progress-bar"></div>
+                        </div>
+                        <p id="model-status-subtext"></p>
+                    </div>
                 </div>
             </div>
         </main>

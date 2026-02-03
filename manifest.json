@@ -6,7 +6,8 @@
   
   "permissions": [
     "activeTab",
-    "storage"
+    "storage",
+    "offscreen"
   ],
   
   "host_permissions": [
@@ -26,7 +27,8 @@
   },
 
   "background": {
-    "service_worker": "js/background.js"
+    "service_worker": "js/background.js",
+    "type": "module"
   },
   
   "commands": {
@@ -35,7 +37,17 @@
         "default": "Ctrl+Shift+E"
       },
       "description": "Activer/Désactiver les fonctionnalités All-Inclusive"
+    },
+    "execute-tts": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Lancer l'oralisation du texte sélectionné"
     }
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; connect-src https://huggingface.co https://*.huggingface.co;"
   },
 
   "web_accessible_resources": [

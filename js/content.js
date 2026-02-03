@@ -634,6 +634,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         } else {
             contentAppInstance.resetAllSettings();
         }
+    } else if (request.action === 'get-selected-text') {
+        const selectedText = window.getSelection().toString().trim();
+        sendResponse({ selectedText: selectedText });
     }
     // Accuse réception du message.
     // Pour un applySetting asynchrone, la réponse est envoyée dans le bloc .then()

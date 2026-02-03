@@ -15,6 +15,9 @@ class AccessibilityPopup {
         this.setupEventListeners();
         this.setDirtyState(false); // Assure que le bouton est propre au démarrage
         this.updateUI();
+
+        // Demande le statut du modèle TTS au chargement du popup
+        chrome.runtime.sendMessage({ action: 'get-tts-model-status' });
     }
 
     async loadSettings() {
@@ -92,6 +95,9 @@ class AccessibilityPopup {
                 stopAnimations: false,
                 simplifyLayout: false,
                 hideImages: false
+            },
+            speech: {
+                language: 'fr-fr'
             }
         };
     }
@@ -206,6 +212,20 @@ class AccessibilityPopup {
                 this.setDirtyState(true);
             });
         });
+        
+        // --- Écouteurs pour la section Oralisation ---
+        document.getElementById('tts-language-select').addEventListener('change', async (e) => {
+            this.currentSettings.speech.language = e.target.value;
+            await this.saveSettings();
+        });
+
+        chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+            if (message.action === 'tts-model-status') {
+                this.updateModelStatus(message.status, message.data);
+                sendResponse({ status: 'received' });
+            }
+        });
+
 
         // Écouteur pour synchroniser l'état du toggle avec le stockage
         chrome.storage.onChanged.addListener((changes, namespace) => {
@@ -298,6 +318,44 @@ class AccessibilityPopup {
         } else {
             ttsOnIcon.classList.add('hidden');
             ttsOffIcon.classList.remove('hidden');
+        }
+    }
+    
+    updateModelStatus(status, data) {
+        const statusText = document.getElementById('model-status-text');
+        const subtext = document.getElementById('model-status-subtext');
+        const progressBar = document.getElementById('model-progress-bar');
+
+        if (!statusText || !subtext || !progressBar) return;
+
+        switch (status) {
+            case 'loading':
+                statusText.textContent = 'Chargement...';
+                progressBar.style.backgroundColor = 'var(--primary-color)';
+                if (data && data.file) {
+                    subtext.textContent = `Fichier : ${data.file}`;
+                }
+                if (data && typeof data.progress === 'number') {
+                    progressBar.style.width = `${data.progress}%`;
+                }
+                break;
+            case 'ready':
+                statusText.textContent = 'Prêt';
+                subtext.textContent = 'Le modèle est prêt à être utilisé.';
+                progressBar.style.width = '100%';
+                progressBar.style.backgroundColor = 'var(--success-color)';
+                break;
+            case 'error':
+                statusText.textContent = 'Erreur';
+                subtext.textContent = data.message || 'Le chargement du modèle a échoué.';
+                progressBar.style.width = '100%';
+                progressBar.style.backgroundColor = 'var(--danger-color)';
+                break;
+            default:
+                statusText.textContent = 'Non chargé';
+                subtext.textContent = '';
+                progressBar.style.width = '0%';
+                progressBar.style.backgroundColor = 'var(--primary-color)';
         }
     }
 
@@ -875,6 +933,14 @@ class AccessibilityPopup {
         const lineHeight = settings.reading.lineHeight || 1.2;
         document.getElementById('lineHeightSlider').value = lineHeight;
         this.updateLineHeight(lineHeight);
+        
+        // --- Section Oralisation ---
+        const speechSettings = settings.speech || { language: 'fr-fr' };
+        const ttsLanguageSelect = document.getElementById('tts-language-select');
+        if (ttsLanguageSelect) {
+            ttsLanguageSelect.value = speechSettings.language;
+        }
+
 
         // Toggles
         document.getElementById('highlightTitles').checked = settings.vision.highlightTitles;
