@@ -85,7 +85,7 @@ Cette section documente l'architecture technique et les capacités de l'extensio
 
 Cette section détaille les ajouts majeurs depuis la version 2.0.0.
 
-*   **Changement de Nom du Projet :** Le projet a été entièrement renommé de "WebYes" à "All-Inclusive Accessibility Suite" pour mieux refléter sa mission. Tous les identifiants techniques et les textes visibles ont été mis à jour.
+
 
 *   **Gestion de Profil Utilisateur :**
     *   **Import / Export :** Ajout de boutons "Importer" et "Exporter" dans le pied de page. Les utilisateurs peuvent désormais sauvegarder leur configuration complète dans un fichier `.json` et la recharger sur n'importe quel ordinateur, garantissant la portabilité de leurs réglages.
