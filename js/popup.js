@@ -13,11 +13,23 @@ class AccessibilityPopup {
         this.loadTtsState();
         await this.loadExtensionState();
         this.setupEventListeners();
+        this.setupModelDownloadUI();
         this.setDirtyState(false); // Assure que le bouton est propre au démarrage
         this.updateUI();
 
-        // Demande le statut du modèle TTS au chargement du popup
-        chrome.runtime.sendMessage({ action: 'get-tts-model-status' });
+        // Demande le statut du modèle TTS au chargement du popup (avec retries + timeout)
+        this.getTtsModelStatusWithRetry(3, 2000, 500)
+            .then(response => {
+                if (response && response.status) {
+                    this.updateModelStatus(response.status, response.data);
+                } else {
+                    this.updateModelStatus('unknown');
+                }
+            })
+            .catch(err => {
+                console.error('TTS status request failed:', err && err.message ? err.message : err);
+                this.updateModelStatus('error', { message: err && err.message ? err.message : 'Could not connect to background service.' });
+            });
     }
 
     async loadSettings() {
@@ -223,6 +235,8 @@ class AccessibilityPopup {
             if (message.action === 'tts-model-status') {
                 this.updateModelStatus(message.status, message.data);
                 sendResponse({ status: 'received' });
+                // Update download UI when model status changes
+                this.updateModelDownloadUI();
             }
         });
 
@@ -247,6 +261,111 @@ class AccessibilityPopup {
         document.getElementById('tts-toggle-switch').addEventListener('change', (e) => {
             this.toggleTts(e.target.checked);
         });
+    }
+
+    // --- Model download UI ---
+    setupModelDownloadUI() {
+        this.downloadBtn = document.getElementById('downloadModelBtn');
+        if (!this.downloadBtn) return;
+        this.downloadBtn.addEventListener('click', () => this.downloadModel());
+        // Initial update
+        this.updateModelDownloadUI();
+    }
+
+    async isModelPresentLocally() {
+        try {
+            const url = chrome.runtime.getURL('models/Xenova/mms-tts-fra/config.json');
+            const resp = await fetch(url, { method: 'HEAD' });
+            return resp && resp.ok;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    async updateModelDownloadUI() {
+        if (!this.downloadBtn) return;
+        const local = await this.isModelPresentLocally();
+        // If model exists locally or UI indicates ready, hide the download button
+        if (local) {
+            this.downloadBtn.style.display = 'none';
+            return;
+        }
+
+        // Otherwise show the button and enable it
+        this.downloadBtn.style.display = '';
+        this.downloadBtn.disabled = false;
+        this.downloadBtn.textContent = 'Télécharger le modèle localement';
+    }
+
+    async downloadModel() {
+        if (!this.downloadBtn) return;
+        this.downloadBtn.disabled = true;
+        this.downloadBtn.textContent = 'Téléchargement en cours...';
+
+        // 1) Demander estimation de taille via background (HEAD requests)
+        try {
+            const sizeResp = await new Promise((resolve, reject) => {
+                chrome.runtime.sendMessage({ action: 'get-remote-model-size', modelId: 'Xenova/mms-tts-fra' }, (response) => {
+                    if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+                    resolve(response);
+                });
+            });
+
+            if (sizeResp && sizeResp.status === 'ok') {
+                const mb = (sizeResp.totalBytes || 0) / (1024 * 1024);
+                const readable = mb > 0 ? `${mb.toFixed(2)} MB` : 'taille inconnue';
+                // Affiche la taille estimée dans l'UI
+                const subtextEl = document.getElementById('model-status-subtext');
+                if (subtextEl) subtextEl.textContent = `Taille estimée : ${readable}`;
+                const proceed = confirm(`Le modèle distant pèse environ ${readable}. Voulez-vous lancer le téléchargement ?`);
+                if (!proceed) {
+                    this.downloadBtn.disabled = false;
+                    this.downloadBtn.textContent = 'Télécharger le modèle localement';
+                    return;
+                }
+            }
+        } catch (err) {
+            console.warn('Could not estimate remote model size:', err && err.message ? err.message : err);
+            const proceed = confirm('Impossible d\'estimer la taille du modèle. Voulez-vous lancer le téléchargement quand même ?');
+            if (!proceed) {
+                this.downloadBtn.disabled = false;
+                this.downloadBtn.textContent = 'Télécharger le modèle localement';
+                return;
+            }
+        }
+
+        // 2) Demander au background de télécharger le modèle distant et de le mettre en cache
+        try {
+            await new Promise((resolve, reject) => {
+                chrome.runtime.sendMessage({ action: 'download-remote-model', modelId: 'Xenova/mms-tts-fra' }, (response) => {
+                    if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+                    resolve(response);
+                });
+            });
+        } catch (err) {
+            console.error('downloadModel failed:', err && err.message ? err.message : err);
+            this.downloadBtn.disabled = false;
+            this.downloadBtn.textContent = 'Télécharger le modèle localement';
+            return;
+        }
+
+        // Poll for local presence for a short while (model files may be cached by transformers)
+        const start = Date.now();
+        const timeout = 30000;
+        while (Date.now() - start < timeout) {
+            const local = await this.isModelPresentLocally();
+            if (local) break;
+            await new Promise(r => setTimeout(r, 1000));
+        }
+
+        // Final update
+        await this.updateModelDownloadUI();
+        // Audio confirmation
+        try {
+            this.speak('Téléchargement terminé, modèle prêt.');
+        } catch (e) {
+            console.warn('Failed to play audio confirmation', e);
+        }
     }
     setupImportExportListeners() {
         const importBtn = document.getElementById('importBtn');
@@ -357,6 +476,52 @@ class AccessibilityPopup {
                 progressBar.style.width = '0%';
                 progressBar.style.backgroundColor = 'var(--primary-color)';
         }
+    }
+
+    // Envoie une requête runtime.sendMessage avec timeout
+    getTtsModelStatusOnce(timeoutMs = 2000) {
+        return new Promise((resolve, reject) => {
+            let resolved = false;
+            try {
+                chrome.runtime.sendMessage({ action: 'get-tts-model-status' }, (response) => {
+                    if (resolved) return;
+                    resolved = true;
+                    if (chrome.runtime.lastError) {
+                        return reject(new Error(chrome.runtime.lastError.message));
+                    }
+                    resolve(response);
+                });
+            } catch (err) {
+                if (!resolved) {
+                    resolved = true;
+                    reject(err);
+                }
+            }
+
+            // Timeout
+            setTimeout(() => {
+                if (!resolved) {
+                    resolved = true;
+                    reject(new Error('timeout'));
+                }
+            }, timeoutMs);
+        });
+    }
+
+    // Tente plusieurs fois la requête avec délai entre chaque essai
+    async getTtsModelStatusWithRetry(retries = 3, timeoutMs = 2000, delayMs = 500) {
+        let lastError = null;
+        for (let i = 0; i < retries; i++) {
+            try {
+                const resp = await this.getTtsModelStatusOnce(timeoutMs);
+                return resp;
+            } catch (err) {
+                lastError = err;
+                // Petit délai avant le retry sauf si c'est le dernier essai
+                if (i < retries - 1) await new Promise(r => setTimeout(r, delayMs));
+            }
+        }
+        throw lastError || new Error('Failed to get TTS model status');
     }
 
     speak(text) {

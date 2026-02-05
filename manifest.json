@@ -7,7 +7,8 @@
   "permissions": [
     "activeTab",
     "storage",
-    "offscreen"
+    "offscreen",
+    "scripting"
   ],
   
   "host_permissions": [
@@ -47,12 +48,12 @@
   },
 
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; connect-src https://huggingface.co https://*.huggingface.co;"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; connect-src https://huggingface.co https://*.huggingface.co https://*.xethub.hf.co https://cdn.jsdelivr.net;"
   },
 
   "web_accessible_resources": [
     {
-      "resources": ["assets/fonts/*/*.woff2", "src/logo.png"],
+      "resources": ["assets/fonts/*/*.woff2", "src/logo.png", "models/**"],
       "matches": ["<all_urls>"]
     }
   ],
