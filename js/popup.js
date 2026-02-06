@@ -1,3 +1,6 @@
+import { translations } from './i18n.js';
+import { compose } from './msg.js';
+
 const VOICE_MAPPING = {
     'fr-fr': 'fra',
     'en-us': 'eng', 'en-gb': 'eng',
@@ -16,12 +19,14 @@ class AccessibilityPopup {
         this.isTtsEnabled = false;
         this.isExtensionEnabled = true;
         this.currentSettings = {};
+        this.language = 'fr'; // Langue par défaut
         this.isDirty = false; // Pour suivre les changements non appliqués
         this.init();
     }
 
     async init() {
         console.log('AccessibilityPopup init method called.');
+        await this.loadLanguage();
         await this.loadSettings();
         this.loadTtsState();
         await this.loadExtensionState();
@@ -29,7 +34,7 @@ class AccessibilityPopup {
         this.setupModelDownloadUI();
         this.setDirtyState(false); // Assure que le bouton est propre au démarrage
         this.updateUI();
-
+        await this.setLanguage(this.language);
         // Demande le statut du modèle TTS au chargement du popup (avec retries + timeout)
         this.getTtsModelStatusWithRetry(3, 2000, 500)
             .then(response => {
@@ -43,6 +48,39 @@ class AccessibilityPopup {
                 console.error('TTS status request failed:', err && err.message ? err.message : err);
                 this.updateModelStatus('error', { message: err && err.message ? err.message : 'Could not connect to background service.' });
             });
+    }
+
+    async loadLanguage() {
+        return new Promise(resolve => {
+            chrome.storage.local.get(['uiLanguage'], (result) => {
+                const browserLang = chrome.i18n.getUILanguage().split('-')[0];
+                this.language = result.uiLanguage || (translations[browserLang] ? browserLang : 'fr');
+                resolve();
+            });
+        });
+    }
+
+    async setLanguage(lang) {
+        if (!translations[lang]) lang = 'fr'; // Fallback
+        this.language = lang;
+        await new Promise(resolve => chrome.storage.local.set({ uiLanguage: lang }, resolve));
+
+        document.documentElement.lang = lang;
+        document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.dataset.i18n;
+            const translated = this.translate(key);
+            if (translated !== key) el.textContent = translated;
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+            const key = el.dataset.i18nTitle;
+            const translated = this.translate(key);
+            if (translated !== key) el.title = translated;
+        });
+
+        document.getElementById('ui-language-select').value = this.language;
+        this.updateUI();
     }
 
     async loadSettings() {
@@ -131,6 +169,11 @@ class AccessibilityPopup {
         // Interrupteur général de l'extension
         document.getElementById('extension-toggle-switch').addEventListener('change', (e) => {
             this.toggleExtension(e.target.checked);
+        });
+
+        // Sélecteur de langue de l'UI
+        document.getElementById('ui-language-select').addEventListener('change', (e) => {
+            this.setLanguage(e.target.value);
         });
 
         console.log('setupEventListeners called.');
@@ -336,13 +379,7 @@ class AccessibilityPopup {
         // 1) Demander estimation de taille via background (HEAD requests)
         try {
             const sizeResp = await new Promise((resolve, reject) => {
-                const compose = (payload) => {
-                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
-                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
-                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
-                };
-
-                chrome.runtime.sendMessage(compose({ action: 'get-remote-model-size', modelId: modelId }), (response) => {
+                 chrome.runtime.sendMessage(compose({ action: 'get-remote-model-size', modelId: modelId }), (response) => {
                     if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
                     resolve(response);
                 });
@@ -353,8 +390,8 @@ class AccessibilityPopup {
                 const readable = mb > 0 ? `${mb.toFixed(2)} MB` : 'taille inconnue';
                 // Affiche la taille estimée dans l'UI
                 const subtextEl = document.getElementById('model-status-subtext');
-                if (subtextEl) subtextEl.textContent = `Taille estimée : ${readable}`;
-                const proceed = confirm(`Le modèle distant pèse environ ${readable}. Voulez-vous lancer le téléchargement ?`);
+                if (subtextEl) subtextEl.textContent = this.translate('model_size_estimation', { size: readable });
+                const proceed = confirm(this.translate('confirm_download', { size: readable }));
                 if (!proceed) {
                     this.downloadBtn.disabled = false;
                     this.downloadBtn.textContent = 'Télécharger le modèle localement';
@@ -362,8 +399,8 @@ class AccessibilityPopup {
                 }
             }
         } catch (err) {
-            console.warn('Could not estimate remote model size:', err && err.message ? err.message : err);
-            const proceed = confirm('Impossible d\'estimer la taille du modèle. Voulez-vous lancer le téléchargement quand même ?');
+            console.warn('Could not estimate remote model size:', err?.message || err);
+            const proceed = confirm(this.translate('confirm_download_no_size'));
             if (!proceed) {
                 this.downloadBtn.disabled = false;
                 this.downloadBtn.textContent = 'Télécharger le modèle localement';
@@ -374,13 +411,7 @@ class AccessibilityPopup {
         // 2) Demander au background de télécharger le modèle distant et de le mettre en cache
         try {
             await new Promise((resolve, reject) => {
-                const compose = (payload) => {
-                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
-                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
-                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
-                };
-
-                chrome.runtime.sendMessage(compose({ action: 'download-remote-model', modelId: modelId }), (response) => {
+                 chrome.runtime.sendMessage(compose({ action: 'download-remote-model', modelId: modelId }), (response) => {
                     if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
                     resolve(response);
                 });
@@ -461,12 +492,12 @@ class AccessibilityPopup {
         chrome.storage.local.set({ ttsEnabled: this.isTtsEnabled });
 
         if (this.isTtsEnabled) {
-            this.speak("Lecteur d'écran activé");
+            this.speak(this.translate('tts_feedback_enabled'));
             this.addTtsListeners();
         } else {
             this.removeTtsListeners();
             speechSynthesis.cancel(); // Arrête toute lecture en cours
-            this.speak("Lecteur d'écran désactivé");
+            this.speak(this.translate('tts_feedback_disabled'));
         }
     }
 
@@ -492,29 +523,29 @@ class AccessibilityPopup {
 
         switch (status) {
             case 'loading':
-                statusText.textContent = 'Chargement...';
+                statusText.textContent = this.translate('model_status_loading');
                 progressBar.style.backgroundColor = 'var(--primary-color)';
                 if (data && data.file) {
-                    subtext.textContent = `Fichier : ${data.file}`;
+                    subtext.textContent = `${this.translate('file')}: ${data.file}`;
                 }
                 if (data && typeof data.progress === 'number') {
                     progressBar.style.width = `${data.progress}%`;
                 }
                 break;
             case 'ready':
-                statusText.textContent = 'Prêt';
-                subtext.textContent = 'Le modèle est prêt à être utilisé.';
+                statusText.textContent = this.translate('model_status_ready');
+                subtext.textContent = this.translate('model_status_ready_subtext');
                 progressBar.style.width = '100%';
                 progressBar.style.backgroundColor = 'var(--success-color)';
                 break;
             case 'error':
-                statusText.textContent = 'Erreur';
-                subtext.textContent = data.message || 'Le chargement du modèle a échoué.';
+                statusText.textContent = this.translate('model_status_error');
+                subtext.textContent = data.message || this.translate('model_status_error_subtext');
                 progressBar.style.width = '100%';
                 progressBar.style.backgroundColor = 'var(--danger-color)';
                 break;
             default:
-                statusText.textContent = 'Non chargé';
+                statusText.textContent = this.translate('model_status_unloaded');
                 subtext.textContent = '';
                 progressBar.style.width = '0%';
                 progressBar.style.backgroundColor = 'var(--primary-color)';
@@ -526,13 +557,7 @@ class AccessibilityPopup {
         return new Promise((resolve, reject) => {
             let resolved = false;
             try {
-                const compose = (payload) => {
-                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
-                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
-                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
-                };
-
-                chrome.runtime.sendMessage(compose({ action: 'get-tts-model-status' }), (response) => {
+                 chrome.runtime.sendMessage(compose({ action: 'get-tts-model-status' }), (response) => {
                     if (resolved) return;
                     resolved = true;
                     if (chrome.runtime.lastError) {
@@ -573,9 +598,29 @@ class AccessibilityPopup {
         throw lastError || new Error('Failed to get TTS model status');
     }
 
+    translate(key, replacements = {}) {
+        const lang = this.language || 'fr';
+        const translationSet = translations[lang] || translations['fr'];
+        let text = translationSet[key] || key;
+        for (const placeholder in replacements) {
+            text = text.replace(`{{${placeholder}}}`, replacements[placeholder]);
+        }
+        return text;
+    }
+
     speak(text) {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'fr-FR';
+        // Utilise la langue de l'UI pour la rétroaction de l'UI
+        const langMap = {
+            'fr': 'fr-FR', 'en': 'en-US', 'es': 'es-ES', 'de': 'de-DE', 'ar': 'ar-SA',
+            'it': 'it-IT',
+            'pt': 'pt-BR',
+            'zh': 'zh-CN',
+            'ja': 'ja-JP',
+            'ko': 'ko-KR',
+            'hi': 'hi-IN'
+        };
+        utterance.lang = langMap[this.language] || 'fr-FR';
         speechSynthesis.speak(utterance);
     }
 
@@ -680,13 +725,13 @@ class AccessibilityPopup {
         defaultWrapper.className = 'font-family-wrapper';
         const defaultBtn = document.createElement('button');
         defaultBtn.className = 'font-family-btn';
-        defaultBtn.textContent = 'Par Défaut';
+        defaultBtn.textContent = this.translate('font_default');
         defaultBtn.dataset.font = 'default';
         defaultBtn.addEventListener('click', () => this.setFontFamily('default', 'default'));
         defaultWrapper.appendChild(defaultBtn);
         container.appendChild(defaultWrapper);
 
-        // 2. Boutons pour chaque famille de police
+        // 2. Boutons pour chaque famille de police (le bouton "Par Défaut" est déjà ajouté)
         for (const familyName in fontFamilies) {
             const familyData = fontFamilies[familyName];
             const wrapper = document.createElement('div');
@@ -714,7 +759,7 @@ class AccessibilityPopup {
 
             const placeholder = document.createElement('option');
             placeholder.value = "";
-            placeholder.textContent = `Choisir ${familyName}`;
+            placeholder.textContent = this.translate('font_select_placeholder', { familyName: familyName });
             placeholder.disabled = true;
             placeholder.selected = true;
             selector.appendChild(placeholder);
@@ -737,7 +782,7 @@ class AccessibilityPopup {
         readmeWrapper.className = 'font-family-wrapper';
         const readmeLink = document.createElement('a');
         readmeLink.className = 'font-family-btn';
-        readmeLink.textContent = 'Mais que fait la police ?';
+        readmeLink.textContent = this.translate('font_readme');
         readmeLink.href = chrome.runtime.getURL('assets/fonts/README.md'); // Assurez-vous que ce chemin est correct
         readmeLink.target = '_blank';
         readmeWrapper.appendChild(readmeLink);
@@ -989,12 +1034,12 @@ class AccessibilityPopup {
                 this.currentSettings = importedSettings;
                 await this.saveSettings();
                 this.updateUI();
+                await this.setLanguage(this.language); // Appliquer la langue
                 await this.applyAllSettings();
-                alert('Profil importé avec succès !');
+                alert(this.translate('alert_import_success'));
 
             } catch (error) {
-                console.error('Error parsing or applying imported settings:', error);
-                alert('Erreur : Le fichier de profil est invalide ou corrompu.');
+                alert(this.translate('alert_import_error'));
             }
         };
         reader.readAsText(file);
@@ -1033,13 +1078,7 @@ class AccessibilityPopup {
         for (let i = 0; i < MAX_RETRIES; i++) {
             try {
                 // Nous attendons une réponse pour savoir si le script de contenu est prêt
-                const compose = (payload) => {
-                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
-                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
-                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
-                };
-                const msg = compose(message);
-                const response = await chrome.tabs.sendMessage(tab.id, msg);
+                const response = await chrome.tabs.sendMessage(tab.id, compose(message));
                 console.log('sendMessageToContentScript: Message sent successfully to content script. Response:', response);
                 return true; // Le message a été envoyé avec succès
             } catch (error) {
@@ -1095,7 +1134,7 @@ class AccessibilityPopup {
     }
 
     async resetAllSettings() {
-        if (confirm('Réinitialiser tous les paramètres d\'accessibilité ?')) {
+        if (confirm(this.translate('confirm_reset'))) {
             this.currentSettings = this.getDefaultSettings();
             await this.saveSettings();
             this.updateUI();

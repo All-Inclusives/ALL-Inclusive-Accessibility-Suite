@@ -19,6 +19,12 @@
     --danger-light: #f8d7da;
 }
 
+/* Support RTL */
+:root[dir="rtl"] {
+    text-align: right;
+}
+
+
 /* --- NOUVEAU : Déclaration des polices pour les utiliser dans le popup --- */
 /* Note : On ne déclare que la variante "Regular" de chaque police, car c'est suffisant pour l'aperçu sur les boutons. */
 @font-face { font-family: 'Andika-Regular'; src: url('../assets/fonts/Andika/Andika-Regular.woff2') format('woff2'); }
@@ -147,7 +153,35 @@ body {
     background: var(--light-bg);
     border-bottom: 1px solid var(--border-color);
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.master-shortcut-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 12px;
+    color: var(--secondary-color);
+}
+
+.language-selector-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.language-selector-container svg {
+    width: 20px;
+    height: 20px;
+    fill: var(--secondary-color);
+}
+
+#ui-language-select {
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 4px;
+    background: white;
 }
 
 .master-toggle-label {
@@ -156,15 +190,16 @@ body {
     gap: 15px; /* Augmente l'espace entre les éléments du label */
 }
 
+/* NOUVEAU : Conteneur pour le texte et le raccourci du toggle principal */
+.master-toggle-label-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
 /* Ajustement pour le toggle dans l'en-tête */
 .header-toggle-label {
     margin-bottom: 0; /* Annule la marge par défaut des toggle-label */
-}
-
-/* Style pour le raccourci clavier */
-.kbd-shortcut {
-    font-size: 12px;
-    color: var(--secondary-color);
 }
 
 .kbd-shortcut kbd {

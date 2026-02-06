@@ -111,15 +111,49 @@ class ContentScriptApp {
     
         const filterValue = filterParts.length > 0 ? filterParts.join(' ') : 'none';
     
-        // Applique le filtre à tous les enfants directs de <body>, en excluant notre lien d'évitement.
-        // Cela évite de créer un contexte d'empilement sur le body lui-même.
         const readingGuideTopId = 'all-inclusive-reading-guide-top';
         const readingGuideBottomId = 'all-inclusive-reading-guide-bottom';
-        const filterStyle = `body > *:not(#${skipLinkId}):not(#${readingGuideTopId}):not(#${readingGuideBottomId}) { 
+        
+        // Le filtre principal est appliqué à tous les enfants directs de <body>,
+        // en excluant nos propres éléments à position fixe.
+        // Cela évite de créer un contexte d'empilement sur le body lui-même, ce qui casserait la position des éléments "fixed" de la page.
+        const mainFilterStyle = `body > *:not(#${skipLinkId}):not(#${readingGuideTopId}):not(#${readingGuideBottomId}) { 
             filter: ${filterValue} !important; 
         }`;
-        this._updateDynamicStyle('filters', filterStyle);
-        console.log("ContentScriptApp: Applied filter style:", filterStyle);
+
+        let mediaFixFilters = [];
+
+        // Calcul des filtres inverses pour les images/vidéos afin de les exclure des effets globaux
+        // 1. Inverses pour le Contraste
+        if (contrast === 'dark') {
+            mediaFixFilters.push('invert(1) hue-rotate(180deg)'); // L'inversion de l'inversion annule l'effet
+        } else if (contrast === 'light') {
+            mediaFixFilters.push('contrast(0.66) invert(1)'); // Approximation pour revenir à une image positive
+        } else if (contrast === 'high') {
+            mediaFixFilters.push('contrast(0.5)');
+        }
+
+        // 2. Inverses pour la Saturation
+        if (saturation === 'high') {
+            mediaFixFilters.push('saturate(50%)');
+        } else if (saturation === 'low') {
+            mediaFixFilters.push('saturate(200%)');
+        }
+        // Pas d'inverse pour 'monochrome', les images doivent rester en noir et blanc.
+
+        let mediaFixStyle = '';
+        if (mediaFixFilters.length > 0) {
+            const mediaFixValue = mediaFixFilters.join(' ');
+            mediaFixStyle = `
+                img, picture, video, svg, canvas {
+                    filter: ${mediaFixValue} !important;
+                }
+            `;
+        }
+
+        // Nous combinons les styles. L'ID 'filters' contiendra désormais les deux règles.
+        this._updateDynamicStyle('filters', `${mainFilterStyle}\n${mediaFixStyle}`);
+        console.log("ContentScriptApp: Applied filter style:", `${mainFilterStyle}\n${mediaFixStyle}`);
     }
 
     _applyFontSize(value) {

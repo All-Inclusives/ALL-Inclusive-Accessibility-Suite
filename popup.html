@@ -12,24 +12,24 @@
         <header class="popup-header">
             <div class="header-title">
                 <img src="src/logo.png" alt="Logo All-Inclusive" class="header-icon">
-                <h1>All-Inclusive accessibilité personnalisable</h1>
+                <h1 data-i18n="popup_title">All-Inclusive accessibilité personnalisable</h1>
             </div>
             <div class="header-tts-controls">
                 <div id="tts-status-icon" class="header-icon-indicator" aria-hidden="true">
                     <svg id="tts-off-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                     <svg id="tts-on-icon" class="hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
                 </div>
-                <label class="toggle-label header-toggle-label" for="tts-toggle-switch" aria-label="Activer ou désactiver la lecture audio">
+                <label class="toggle-label header-toggle-label" for="tts-toggle-switch" data-i18n-title="tts_toggle_label">
                     <input type="checkbox" id="tts-toggle-switch">
                     <span class="toggle-slider"></span>
                 </label>
                 <!-- NOUVEAU : Ajout du Gravatar -->
-                <a href="https://gravatar.com/insightfuldonut7dd8497e53" target="_blank" class="header-action-btn" aria-label="À propos du développeur">
+                <a href="https://gravatar.com/insightfuldonut7dd8497e53" target="_blank" class="header-action-btn" data-i18n-title="developer_profile">
                     <!-- Image du développeur, lien vers le profil Gravatar -->
                     <img src="src/Ma_Pomme.jpg" alt="Avatar du développeur" class="developer-gravatar">
                 </a>
             </div>
-            <a href="https://www.all-inclusive.ovh/" target="_blank" class="web-link-btn" aria-label="Visiter notre site web">
+            <a href="https://www.all-inclusive.ovh/" target="_blank" class="web-link-btn" data-i18n-title="website_link">
                 <!-- Icône SVG représentant un globe -->
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1h-2v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.62-1.23 4.96-3.1 6.51z"/></svg>
             </a>
@@ -37,23 +37,50 @@
 
         <!-- Interrupteur Général -->
         <div class="master-toggle-container">
-            <label class="toggle-label master-toggle-label">
-                <span>Activer All-Inclusive</span>
-                <span class="kbd-shortcut">
-                    <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd>
-                </span>
+            <!-- Left -->
+            <label class="toggle-label master-toggle-label" data-i18n-title="activate_all_inclusive">
+                <div class="master-toggle-label-content">
+                    <span data-i18n="activate_all_inclusive">Activer All-Inclusive</span>
+                    <span class="kbd-shortcut">
+                        <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd>
+                    </span>
+                </div>
                 <input type="checkbox" id="extension-toggle-switch">
                 <span class="toggle-slider"></span>
             </label>
+            <!-- Center -->
+            <div class="master-shortcut-info">
+                <span data-i18n="tts_shortcut_info">Oraliser</span>
+                <span class="kbd-shortcut">
+                    <kbd>Alt</kbd> + <kbd>S</kbd>
+                </span>
+            </div>
+            <!-- Right -->
+            <div class="language-selector-container">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4.86 19l5.09-5.02.03.03 5.02 5.02 1.41-1.41-5.02-5.02z"/></svg>
+                <select id="ui-language-select">
+                    <option value="fr">Français</option>
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="de">Deutsch</option>
+                    <option value="it">Italiano</option>
+                    <option value="pt">Português</option>
+                    <option value="zh">中文</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="ar">العربية</option>
+                </select>
+            </div>
         </div>
 
         <!-- Navigation par catégories -->
         <nav class="category-nav">
-            <button class="category-btn active" data-category="vision">👁️ Vision</button>
-            <button class="category-btn" data-category="reading">📖 Lecture</button>
-            <button class="category-btn" data-category="mobility">⌨️ Navigation & Clavier</button>
-            <button class="category-btn" data-category="cognitive">🧠 Cognitive</button>
-            <button class="category-btn" data-category="speech">🔊 Oralisation</button>
+            <button class="category-btn active" data-category="vision" data-i18n="nav_vision">👁️ Vision</button>
+            <button class="category-btn" data-category="reading" data-i18n="nav_reading">📖 Lecture</button>
+            <button class="category-btn" data-category="mobility" data-i18n="nav_mobility">⌨️ Navigation</button>
+            <button class="category-btn" data-category="cognitive" data-i18n="nav_cognitive">🧠 Cognitive</button>
+            <button class="category-btn" data-category="speech" data-i18n="nav_speech">🔊 Oralisation</button>
         </nav>
 
         <!-- Contenu des catégories -->
@@ -63,7 +90,7 @@
             <div class="category-content active" id="vision-content">
                 <!-- Taille du texte -->
                 <div class="tool-section">
-                    <h3>Taille du texte</h3>
+                    <h3 data-i18n="vision_font_size">Taille du texte</h3>
                     <div class="slider-container">
                         <button class="size-btn" data-action="decrease-font">A-</button>
                         <input type="range" id="fontSizeSlider" min="0.5" max="3" step="0.1" value="1">
@@ -74,39 +101,39 @@
 
                 <!-- Contraste -->
                 <div class="tool-section">
-                    <h3>Contraste des couleurs</h3>
+                    <h3 data-i18n="vision_contrast">Contraste des couleurs</h3>
                     <div class="button-group">
-                        <button class="contrast-btn preview-normal" data-contrast="normal">Normal</button>
-                        <button class="contrast-btn preview-dark" data-contrast="dark">Sombre</button>
-                        <button class="contrast-btn preview-light" data-contrast="light">Clair</button>
-                        <button class="contrast-btn preview-high" data-contrast="high">Élevé</button>
+                        <button class="contrast-btn preview-normal" data-contrast="normal" data-i18n="contrast_normal">Normal</button>
+                        <button class="contrast-btn preview-dark" data-contrast="dark" data-i18n="contrast_dark">Sombre</button>
+                        <button class="contrast-btn preview-light" data-contrast="light" data-i18n="contrast_light">Clair</button>
+                        <button class="contrast-btn preview-high" data-contrast="high" data-i18n="contrast_high">Élevé</button>
                     </div>
                 </div>
 
                 <!-- Saturation -->
                 <div class="tool-section">
-                    <h3>Saturation des couleurs</h3>
+                    <h3 data-i18n="vision_saturation">Saturation des couleurs</h3>
                     <div class="button-group">
-                        <button class="saturation-btn preview-sat-normal" data-saturation="normal">Normal</button>
-                        <button class="saturation-btn preview-sat-high" data-saturation="high">Élevée</button>
-                        <button class="saturation-btn preview-sat-low" data-saturation="low">Faible</button>
-                        <button class="saturation-btn preview-sat-monochrome" data-saturation="monochrome">Monochrome</button>
+                        <button class="saturation-btn preview-sat-normal" data-saturation="normal" data-i18n="saturation_normal">Normal</button>
+                        <button class="saturation-btn preview-sat-high" data-saturation="high" data-i18n="saturation_high">Élevée</button>
+                        <button class="saturation-btn preview-sat-low" data-saturation="low" data-i18n="saturation_low">Faible</button>
+                        <button class="saturation-btn preview-sat-monochrome" data-saturation="monochrome" data-i18n="saturation_monochrome">Monochrome</button>
                     </div>
                 </div>
 
                 <!-- Surbrillance -->
                 <div class="tool-section">
-                    <h3>Éléments en surbrillance</h3>
+                    <h3 data-i18n="vision_highlight">Éléments en surbrillance</h3>
                     <div class="toggle-group">
                         <label class="toggle-label">
                             <input type="checkbox" id="highlightTitles">
                             <span class="toggle-slider"></span>
-                            Titres
+                            <span data-i18n="highlight_titles">Titres</span>
                         </label>
                         <label class="toggle-label">
                             <input type="checkbox" id="highlightLinks">
                             <span class="toggle-slider"></span>
-                            Liens
+                            <span data-i18n="highlight_links">Liens</span>
                         </label>
                     </div>
                 </div>
@@ -116,98 +143,98 @@
             <div class="category-content" id="reading-content">
                 <!-- Police de lecture -->
                 <div class="tool-section">
-                    <h3>Police de lecture</h3>
+                    <h3 data-i18n="reading_font">Police de lecture</h3>
                 </div>
 
                 <!-- Espacement -->
                 <div class="tool-section">
-                    <h3>Espacement du texte</h3>
+                    <h3 data-i18n="reading_spacing">Espacement du texte</h3>
                     <div class="slider-container">
-                        <label>Espacement des lettres: <span id="letterSpacingValue">normal</span></label>
+                        <label><span data-i18n="letter_spacing">Espacement des lettres</span>: <span id="letterSpacingValue">normal</span></label>
                         <input type="range" id="letterSpacingSlider" min="0" max="5" step="0.5" value="0">
                     </div>
                     <div class="slider-container">
-                        <label>Espacement des lignes: <span id="lineHeightValue">normal</span></label>
+                        <label><span data-i18n="line_height">Espacement des lignes</span>: <span id="lineHeightValue">normal</span></label>
                         <input type="range" id="lineHeightSlider" min="1" max="3" step="0.1" value="1.2">
                     </div>
                 </div>
 
                 <!-- Guide de lecture -->
                 <div class="tool-section">
-                    <h3>Guide de lecture</h3>
+                    <h3 data-i18n="reading_guide">Guide de lecture</h3>
                     <label class="toggle-label">
                         <input type="checkbox" id="readingGuide">
                         <span class="toggle-slider"></span>
-                        Activer le guide
+                        <span data-i18n="reading_guide_enable">Activer le guide</span>
                     </label>
                     <div class="slider-container sub-setting">
-                        <label for="readingGuideHeightSlider">Hauteur: <span id="readingGuideHeightValue">25px</span></label>
+                        <label for="readingGuideHeightSlider"><span data-i18n="reading_guide_height">Hauteur</span>: <span id="readingGuideHeightValue">25px</span></label>
                         <input type="range" id="readingGuideHeightSlider" min="10" max="100" step="1" value="25">
                     </div>
                     <div class="toggle-group sub-setting">
                         <label class="toggle-label">
                             <input type="checkbox" id="readingGuideMode">
                             <span class="toggle-slider"></span>
-                            Mode cadre
+                            <span data-i18n="reading_guide_frame_mode">Mode cadre</span>
                     </label>
                 </div>
                 <div class="sub-setting color-picker-container">
-                    <label for="readingGuideColor">Couleur:</label>
+                    <label for="readingGuideColor" data-i18n="color">Couleur:</label>
                     <input type="color" id="readingGuideColor" value="#0064FF">
                 </div>
                 <div class="slider-container sub-setting">
-                    <label>Opacité: <span id="readingGuideOpacityValue">30%</span></label>
+                    <label><span data-i18n="opacity">Opacité</span>: <span id="readingGuideOpacityValue">30%</span></label>
                     <input type="range" id="readingGuideOpacitySlider" min="0.1" max="1" step="0.1" value="0.3">
                         </label>
                     </div>
                 </div>
             </div>
 
-            <!-- CATÉGORIE MOBILITÉ -->
+            <!-- CATÉGORIE NAVIGATION -->
             <div class="category-content" id="mobility-content">
                 <!-- Curseur -->
                 <div class="tool-section">
-                    <h3>Curseur de souris</h3>
+                    <h3 data-i18n="mobility_cursor">Curseur de souris</h3>
                     <label class="toggle-label">
                         <input type="checkbox" id="bigCursor">
                         <span class="toggle-slider"></span>
-                        Curseur agrandi
+                        <span data-i18n="mobility_big_cursor">Curseur agrandi</span>
                     </label>
                     <div class="sub-setting color-picker-container">
                         <label for="bigCursorColor">Couleur:</label>
                         <input type="color" id="bigCursorColor" value="#000000">
                     </div>
                     <div class="slider-container sub-setting">
-                        <label>Taille: <span id="bigCursorSizeValue">Normal</span></label>
+                        <label><span data-i18n="size">Taille</span>: <span id="bigCursorSizeValue">Normal</span></label>
                         <input type="range" id="bigCursorSizeSlider" min="1" max="3" step="1" value="1">
                     </div>
                 </div>
 
                 <!-- Navigation -->
                 <div class="tool-section">
-                    <h3>Aide à la navigation</h3>
+                    <h3 data-i18n="mobility_navigation_help">Aide à la navigation</h3>
                     <label class="toggle-label">
                         <input type="checkbox" id="focusIndicator">
                             <span class="toggle-slider"></span>
-                            Indicateur de focus
+                            <span data-i18n="mobility_focus_indicator">Indicateur de focus</span>
                         </label>
                         <div class="sub-setting color-picker-container">
-                            <label for="focusIndicatorColor">Couleur:</label>
+                            <label for="focusIndicatorColor" data-i18n="color">Couleur:</label>
                             <input type="color" id="focusIndicatorColor" value="#ED7203">
                         </div>
                         <div class="slider-container sub-setting">
-                            <label>Largeur: <span id="focusIndicatorWidthValue">4px</span></label>
+                            <label><span data-i18n="width">Largeur</span>: <span id="focusIndicatorWidthValue">4px</span></label>
                             <input type="range" id="focusIndicatorWidthSlider" min="2" max="8" step="1" value="4">
                         </div>
                         <label class="toggle-label">
                             <input type="checkbox" id="skipLinks">
                             <span class="toggle-slider"></span>
-                            Liens d'évitement
+                            <span data-i18n="mobility_skip_links">Liens d'évitement</span>
                         </label>
                         <label class="toggle-label">
                             <input type="checkbox" id="caretBrowsing">
                             <span class="toggle-slider"></span>
-                            Navigation au clavier (curseur)
+                            <span data-i18n="mobility_caret_browsing">Navigation au clavier (curseur)</span>
                         </label>
                     </div>
             </div>
@@ -216,26 +243,26 @@
             <div class="category-content" id="cognitive-content">
                 <!-- Animations -->
                 <div class="tool-section">
-                    <h3>Animations</h3>
+                    <h3 data-i18n="cognitive_animations">Animations</h3>
                     <label class="toggle-label">
                         <input type="checkbox" id="stopAnimations">
                         <span class="toggle-slider"></span>
-                        Réduire les animations
+                        <span data-i18n="cognitive_reduce_animations">Réduire les animations</span>
                     </label>
                 </div>
 
                 <!-- Simplification -->
                 <div class="tool-section">
-                    <h3>Simplification</h3>
+                    <h3 data-i18n="cognitive_simplification">Simplification</h3>
                     <label class="toggle-label">
                         <input type="checkbox" id="simplifyLayout">
                         <span class="toggle-slider"></span>
-                        Disposition simplifiée
+                        <span data-i18n="cognitive_simplify_layout">Disposition simplifiée</span>
                     </label>
                     <label class="toggle-label">
                         <input type="checkbox" id="hideImages">
                         <span class="toggle-slider"></span>
-                        Masquer les images
+                        <span data-i18n="cognitive_hide_images">Masquer les images</span>
                     </label>
                 </div>
             </div>
@@ -243,10 +270,10 @@
             <!-- CATÉGORIE ORALISATION -->
             <div class="category-content" id="speech-content">
                 <div class="tool-section">
-                    <h3>Langue de la voix</h3>
-                    <p>La voix sera utilisée lorsque vous activez l'oralisation avec le raccourci <kbd>Alt</kbd> + <kbd>S</kbd>.</p>
+                    <h3 data-i18n="speech_voice_language">Langue de la voix</h3>
+                    <p><span data-i18n="speech_voice_info">La voix sera utilisée lorsque vous activez l'oralisation avec le raccourci</span> <kbd>Alt</kbd> + <kbd>S</kbd>.</p>
                     <div class="select-container">
-                        <label for="tts-language-select">Choisir une langue :</label>
+                        <label for="tts-language-select" data-i18n="speech_select_language">Choisir une langue :</label>
                         <select id="tts-language-select">
                             <option value="fr-fr">Français</option>
                             <option value="en-us">English (US)</option>
@@ -259,20 +286,21 @@
                             <option value="ja-jp">日本語</option>
                             <option value="ko-kr">한국어</option>
                             <option value="hi-in">हिन्दी</option>
+                            <option value="ar-sa">العربية</option>
                         </select>
                     </div>
                 </div>
                 <div class="tool-section">
-                    <h3>État du modèle de synthèse vocale</h3>
+                    <h3 data-i18n="speech_model_status_title">État du modèle de synthèse vocale</h3>
                     <div id="tts-model-status">
-                        <p>Statut : <span id="model-status-text">Non chargé</span></p>
+                        <p><span data-i18n="status">Statut</span> : <span id="model-status-text" data-i18n="model_status_unloaded">Non chargé</span></p>
                         <div class="progress-bar-container">
                             <div id="model-progress-bar" class="progress-bar"></div>
                         </div>
                         <p id="model-status-subtext"></p>
                             <!-- Bouton pour télécharger le modèle localement -->
                             <div class="model-download-container">
-                                <button id="downloadModelBtn" class="footer-btn">Télécharger le modèle localement</button>
+                                <button id="downloadModelBtn" class="footer-btn" data-i18n="model_download_button">Télécharger le modèle localement</button>
                             </div>
                     </div>
                 </div>
@@ -281,15 +309,14 @@
 
         <!-- Pied de page avec actions globales -->
         <footer class="popup-footer">
-            <button class="footer-btn" id="importBtn">Importer</button>
+            <button class="footer-btn" id="importBtn" data-i18n="footer_import">Importer</button>
             <input type="file" id="importFile" accept=".json" style="display: none;">
-            <button class="footer-btn" id="exportSettings">Exporter</button>
-            <button class="footer-btn" id="resetAll">Réinitialiser</button>
-            <button class="footer-btn" primary id="applyAll">Appliquer tout</button>
+            <button class="footer-btn" id="exportSettings" data-i18n="footer_export">Exporter</button>
+            <button class="footer-btn" id="resetAll" data-i18n="footer_reset">Réinitialiser</button>
+            <button class="footer-btn" primary id="applyAll" data-i18n="footer_apply">Appliquer tout</button>
         </footer>
     </div>
 
-    <script type="module" src="js/msg.js"></script>
-    <script src="js/popup.js"></script>
+    <script type="module" src="js/popup.js"></script>
 </body>
 </html>
