@@ -8,6 +8,28 @@
  * pour éviter les crashs de mémoire dans le service worker.
  */
 
+import { sendRuntimeMessage, sendTabMessage } from './msg.js';
+
+// Helper pour s'assurer qu'on appelle `sendResponse` même en cas de timeout
+function withAsyncResponse(sendResponse, timeoutMs = 5000) {
+    let called = false;
+    const timer = setTimeout(() => {
+        if (!called) {
+            called = true;
+            try { sendResponse({ status: 'timeout' }); } catch (e) { /* ignore */ }
+        }
+    }, timeoutMs);
+
+    return {
+        responder: (resp) => {
+            if (called) return;
+            called = true;
+            clearTimeout(timer);
+            try { sendResponse(resp); } catch (e) { /* ignore */ }
+        }
+    };
+}
+
 let creating; // Promise pour éviter la création de documents multiples
 async function setupOffscreenDocument(path) {
     // Vérifie s'il y a déjà un document offscreen
@@ -28,7 +50,7 @@ async function setupOffscreenDocument(path) {
     } else {
         creating = chrome.offscreen.createDocument({
             url: path,
-            reasons: [chrome.offscreen.Reason.USER_MEDIA],
+            reasons: [chrome.offscreen.Reason.AUDIO_PLAYBACK],
             justification: 'Required for Text-to-Speech synthesis to avoid service worker memory limits.',
         });
         await creating;
@@ -59,27 +81,26 @@ chrome.commands.onCommand.addListener(async (command) => {
         
         // S'assure que le document offscreen est prêt, puis envoie le message
         await setupOffscreenDocument('offscreen.html');
-        chrome.runtime.sendMessage({
-            action: 'execute-tts-offscreen',
-        });
+        sendRuntimeMessage({ action: 'execute-tts-offscreen' });
     }
 });
 
 // Répond aux requêtes de statut du modèle TTS provenant du popup.
 chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
     if (message && message.action === 'get-tts-model-status') {
+        const w = withAsyncResponse(sendResponse, 5000);
         try {
             // S'assure que le document offscreen est créé
             await setupOffscreenDocument('offscreen.html');
 
             // Demande le statut au document offscreen
-            chrome.runtime.sendMessage({ action: 'get-tts-status' }, (response) => {
+            sendRuntimeMessage({ action: 'get-tts-status' }, (response) => {
                 // Si aucune réponse, retourne un statut inconnu
-                sendResponse(response || { status: 'unknown' });
+                w.responder(response || { status: 'unknown' });
             });
         } catch (err) {
             console.error('Error while retrieving TTS model status:', err);
-            sendResponse({ status: 'error', data: { message: err.message } });
+            w.responder({ status: 'error', data: { message: err.message } });
         }
 
         return true; // Indique que la réponse sera asynchrone
@@ -90,6 +111,7 @@ chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message && message.action === 'download-remote-model') {
         (async () => {
+            const w = withAsyncResponse(sendResponse, 60000);
             const modelId = message.modelId || 'Xenova/mms-tts-fra';
             const files = message.files || [
                 'config.json',
@@ -105,7 +127,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 'onnx/model.onnx'
             ];
 
-            try {
+                try {
                 const cache = await caches.open('ai-models-v1');
                 let completed = 0;
                 for (const filePath of files) {
@@ -115,25 +137,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                         if (!resp.ok) {
                             console.warn('download-remote-model: failed to fetch', url, resp.status);
                             // notify progress with error for this file
-                            chrome.runtime.sendMessage({ action: 'tts-model-status', status: 'loading', data: { file: filePath, progress: Math.round((completed / files.length) * 100), error: resp.status } });
+                            sendRuntimeMessage({ action: 'tts-model-status', status: 'loading', data: { file: filePath, progress: Math.round((completed / files.length) * 100), error: resp.status } });
                             continue;
                         }
                         await cache.put(url, resp.clone());
                         completed++;
-                        chrome.runtime.sendMessage({ action: 'tts-model-status', status: 'loading', data: { file: filePath, progress: Math.round((completed / files.length) * 100) } });
+                        sendRuntimeMessage({ action: 'tts-model-status', status: 'loading', data: { file: filePath, progress: Math.round((completed / files.length) * 100) } });
                     } catch (err) {
                         console.error('download-remote-model: fetch error', url, err);
-                        chrome.runtime.sendMessage({ action: 'tts-model-status', status: 'loading', data: { file: filePath, progress: Math.round((completed / files.length) * 100), error: String(err && err.message ? err.message : err) } });
+                        sendRuntimeMessage({ action: 'tts-model-status', status: 'loading', data: { file: filePath, progress: Math.round((completed / files.length) * 100), error: String(err && err.message ? err.message : err) } });
                     }
                 }
-
                 // Done
-                chrome.runtime.sendMessage({ action: 'tts-model-status', status: 'ready' });
-                sendResponse({ status: 'ok', downloaded: completed });
+                sendRuntimeMessage({ action: 'tts-model-status', status: 'ready' });
+                w.responder({ status: 'ok', downloaded: completed });
             } catch (err) {
                 console.error('download-remote-model failed:', err);
-                chrome.runtime.sendMessage({ action: 'tts-model-status', status: 'error', data: { message: String(err && err.message ? err.message : err) } });
-                sendResponse({ status: 'error', message: String(err && err.message ? err.message : err) });
+                sendRuntimeMessage({ action: 'tts-model-status', status: 'error', data: { message: String(err && err.message ? err.message : err) } });
+                w.responder({ status: 'error', message: String(err && err.message ? err.message : err) });
             }
         })();
 
@@ -145,6 +166,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message && message.action === 'get-remote-model-size') {
         (async () => {
+            const w = withAsyncResponse(sendResponse, 15000);
             const modelId = message.modelId || 'Xenova/mms-tts-fra';
             const files = message.files || [
                 'config.json',
@@ -180,9 +202,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                     }
                 }
 
-                sendResponse({ status: 'ok', totalBytes: total, details });
+                w.responder({ status: 'ok', totalBytes: total, details });
             } catch (err) {
-                sendResponse({ status: 'error', message: String(err && err.message ? err.message : err) });
+                w.responder({ status: 'error', message: String(err && err.message ? err.message : err) });
             }
         })();
 
@@ -195,24 +217,65 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message && message.action === 'request-selected-text') {
         (async () => {
+            const w = withAsyncResponse(sendResponse, 5000);
             try {
                 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
                 if (!tab || !tab.id) {
-                    sendResponse({ selectedText: null, error: 'no-active-tab' });
+                    w.responder({ selectedText: null, error: 'no-active-tab' });
                     return;
                 }
 
-                chrome.tabs.sendMessage(tab.id, { action: 'get-selected-text' }, (response) => {
-                    if (chrome.runtime.lastError) {
-                        console.warn('background: error sending message to content script:', chrome.runtime.lastError.message);
-                        sendResponse({ selectedText: null, error: chrome.runtime.lastError.message });
-                        return;
-                    }
-                    sendResponse(response || { selectedText: null });
-                });
+                // Si l'URL de l'onglet n'est pas un document web (ex: chrome://extensions),
+                // il est inutile d'essayer d'injecter le content script.
+                if (!tab.url || (!tab.url.startsWith('http:') && !tab.url.startsWith('https:'))) {
+                    w.responder({ selectedText: null, error: 'invalid-tab-url' });
+                    return;
+                }
+
+                // Essaye d'envoyer le message au content script. Si le content script
+                // n'est pas présent, tente une injection dynamique puis réessaie.
+                const trySend = async (attemptInject = false) => {
+                    return new Promise((resolve) => {
+                        sendTabMessage(tab.id, { action: 'get-selected-text' }, (response) => {
+                            if (chrome.runtime.lastError) {
+                                const msg = chrome.runtime.lastError.message || '';
+                                if (msg.includes('Receiving end does not exist') && !attemptInject) {
+                                    // Tentative d'injection puis nouveau essai
+                                    try {
+                                        chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['js/content.js'] }).then(() => {
+                                            // Très court délai pour permettre l'injection
+                                            setTimeout(async () => {
+                                                const r = await trySend(true);
+                                                resolve(r);
+                                            }, 150);
+                                        }).catch((injErr) => {
+                                            console.warn('background: failed to inject content script:', injErr);
+                                            resolve({ selectedText: null, error: msg });
+                                        });
+                                        return;
+                                    } catch (injErr) {
+                                        console.warn('background: scripting.executeScript threw:', injErr);
+                                        resolve({ selectedText: null, error: msg });
+                                        return;
+                                    }
+                                }
+
+                                // Autre erreur ou injection déjà tentée
+                                console.warn('background: error sending message to content script:', msg);
+                                resolve({ selectedText: null, error: msg });
+                                return;
+                            }
+
+                            resolve(response || { selectedText: null });
+                        });
+                    });
+                };
+
+                const finalResponse = await trySend(false);
+                w.responder(finalResponse);
             } catch (err) {
                 console.error('background: request-selected-text failed:', err);
-                sendResponse({ selectedText: null, error: err && err.message });
+                w.responder({ selectedText: null, error: err && err.message });
             }
         })();
 

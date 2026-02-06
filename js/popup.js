@@ -1,3 +1,16 @@
+const VOICE_MAPPING = {
+    'fr-fr': 'fra',
+    'en-us': 'eng', 'en-gb': 'eng',
+    'de-de': 'deu',
+    'es-es': 'spa',
+    'it-it': 'ita',
+    'pt-br': 'por',
+    'zh-cn': 'cmn',
+    'ja-jp': 'jpn',
+    'ko-kr': 'kor',
+    'hi-in': 'hin'
+};
+
 class AccessibilityPopup {
     constructor() {
         this.isTtsEnabled = false;
@@ -228,6 +241,7 @@ class AccessibilityPopup {
         // --- Écouteurs pour la section Oralisation ---
         document.getElementById('tts-language-select').addEventListener('change', async (e) => {
             this.currentSettings.speech.language = e.target.value;
+            this.updateModelDownloadUI(); // Met à jour l'UI de téléchargement pour la nouvelle langue
             await this.saveSettings();
         });
 
@@ -272,11 +286,26 @@ class AccessibilityPopup {
         this.updateModelDownloadUI();
     }
 
+    getModelIdForCurrentLanguage() {
+        const lang = this.currentSettings.speech.language || 'fr-fr';
+        const code = VOICE_MAPPING[lang] || 'fra';
+        return `Xenova/mms-tts-${code}`;
+    }
+
     async isModelPresentLocally() {
         try {
-            const url = chrome.runtime.getURL('models/Xenova/mms-tts-fra/config.json');
-            const resp = await fetch(url, { method: 'HEAD' });
-            return resp && resp.ok;
+            // On vérifie uniquement si le fichier de configuration du modèle est dans le cache.
+            // C'est la seule source de vérité pour les modèles téléchargés par l'utilisateur.
+            const modelId = this.getModelIdForCurrentLanguage();
+            const cache = await caches.open('ai-models-v1');
+            const cachedResponse = await cache.match(`https://huggingface.co/${modelId}/resolve/main/config.json`);
+
+            // Si une réponse est trouvée dans le cache et qu'elle est valide (status 200),
+            // on considère que le modèle est présent localement.
+            if (cachedResponse && cachedResponse.ok) {
+                return true;
+            }
+            return false;
         } catch (err) {
             return false;
         }
@@ -302,10 +331,18 @@ class AccessibilityPopup {
         this.downloadBtn.disabled = true;
         this.downloadBtn.textContent = 'Téléchargement en cours...';
 
+        const modelId = this.getModelIdForCurrentLanguage();
+
         // 1) Demander estimation de taille via background (HEAD requests)
         try {
             const sizeResp = await new Promise((resolve, reject) => {
-                chrome.runtime.sendMessage({ action: 'get-remote-model-size', modelId: 'Xenova/mms-tts-fra' }, (response) => {
+                const compose = (payload) => {
+                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
+                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
+                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
+                };
+
+                chrome.runtime.sendMessage(compose({ action: 'get-remote-model-size', modelId: modelId }), (response) => {
                     if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
                     resolve(response);
                 });
@@ -337,7 +374,13 @@ class AccessibilityPopup {
         // 2) Demander au background de télécharger le modèle distant et de le mettre en cache
         try {
             await new Promise((resolve, reject) => {
-                chrome.runtime.sendMessage({ action: 'download-remote-model', modelId: 'Xenova/mms-tts-fra' }, (response) => {
+                const compose = (payload) => {
+                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
+                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
+                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
+                };
+
+                chrome.runtime.sendMessage(compose({ action: 'download-remote-model', modelId: modelId }), (response) => {
                     if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
                     resolve(response);
                 });
@@ -483,7 +526,13 @@ class AccessibilityPopup {
         return new Promise((resolve, reject) => {
             let resolved = false;
             try {
-                chrome.runtime.sendMessage({ action: 'get-tts-model-status' }, (response) => {
+                const compose = (payload) => {
+                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
+                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
+                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
+                };
+
+                chrome.runtime.sendMessage(compose({ action: 'get-tts-model-status' }), (response) => {
                     if (resolved) return;
                     resolved = true;
                     if (chrome.runtime.lastError) {
@@ -593,7 +642,7 @@ class AccessibilityPopup {
             },
             "Atkinson": {
                 type: 'web',
-                variants: ["Atkinson-Hyperlegible-Regular", "Atkinson-Hyperlegible-Bold", "Atkinson-Hyperlegible-Italic", "Atkinson-Hyperlegible-BoldItalic"]
+                variants: ["Atkinson-Hyperlegible-Regular-102a", "Atkinson-Hyperlegible-Bold-102a", "Atkinson-Hyperlegible-Italic-102a", "Atkinson-Hyperlegible-BoldItalic-102a"]
             },
             "Lexend": {
                 type: 'web',
@@ -984,7 +1033,13 @@ class AccessibilityPopup {
         for (let i = 0; i < MAX_RETRIES; i++) {
             try {
                 // Nous attendons une réponse pour savoir si le script de contenu est prêt
-                const response = await chrome.tabs.sendMessage(tab.id, message);
+                const compose = (payload) => {
+                    if (typeof Msg !== 'undefined' && Msg.compose) return Msg.compose(payload);
+                    const gen = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { const r = Math.random() * 16 | 0; const v = c === 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); });
+                    return Object.assign({ ts: new Date().toISOString(), id: gen() }, payload);
+                };
+                const msg = compose(message);
+                const response = await chrome.tabs.sendMessage(tab.id, msg);
                 console.log('sendMessageToContentScript: Message sent successfully to content script. Response:', response);
                 return true; // Le message a été envoyé avec succès
             } catch (error) {

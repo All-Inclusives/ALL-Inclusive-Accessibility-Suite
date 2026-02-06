@@ -31,6 +31,12 @@ Notre suite est organisée en quatre catégories intuitives pour un accès simpl
 - **Simplifier la Page :** Supprimez les éléments superflus pour vous concentrer sur le contenu principal.
 - **Masquer les Images :** Cachez les images et autres médias pour une expérience de lecture centrée sur le texte.
 
+### 🔊 Pour l'Oralisation
+- **Oralisation :** Malgré les outils, si le décodage d'un mot ou d'un morceau de phrase reste problèmatique l'utlisateur a la possibilité d'en obtenir une oralisation. Il peut y avoir un léger délais du à la puissance de l'ordinateur.
+- **Proof of concept :** Ici j'utilise le modèle de text to speach Kokoro pour faire ceci, le modèle doit être téléchargé une seule fois dans la session de l'utilisateur (200 mo de données).
+- **Données :** Ici, il n'y a pas de données tranférées, quoiqu'il en soit, même avec un modèle distant, la seule chose transférée sera le texte sélectionné et rien d'autre.
+- **Dans l'avenir :** Une fois un budget obtenu pour ce faire, il sera relié à un modèle d'oralisation sans conservation de la donnée, idéalement Moshi modèle français dévellopé par Kyuttai et la start-up Gradium.
+
 ---
 
 ## 🚀 Fonctionnalités Uniques
