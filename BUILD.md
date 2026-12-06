@@ -48,6 +48,8 @@ npx --yes web-ext lint --source-dir dist/firefox
 2. Envoyer `dist/rgaa4all-firefox-3.0.zip` sur <https://addons.mozilla.org/developers/>.
 3. Choisir *auto-distribution* pour garder la main sur la diffusion, ou *sur AMO* pour être
    référencé dans le catalogue Firefox.
+4. Champ **Licence** : sélectionner *Mozilla Public License 2.0* (le fichier `LICENSE` du
+   dépôt fait foi pour les deux navigateurs ; le Chrome Web Store n'a pas de champ licence).
 
 Le manifeste Firefox contient déjà les trois éléments exigés par Mozilla :
 
