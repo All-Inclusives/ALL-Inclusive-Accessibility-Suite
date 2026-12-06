@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "All-Inclusive Accessibility Suite",
+  "version": "3.0",
+  "description": "Outil complet d'accessibilité web avec multiples fonctionnalités d'adaptation",
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "rgaa4all@all-inclusive.ovh",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Ouvrir le menu d'accessibilité"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+
+  "background": {
+    "scripts": ["js/background.js"]
+  },
+
+  "commands": {
+    "toggle-features": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E"
+      },
+      "description": "Activer/Désactiver les fonctionnalités All-Inclusive"
+    }
+  },
+
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/fonts/*/*.woff2", "src/logo.png"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["js/content.js"],
+      "css": ["css/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

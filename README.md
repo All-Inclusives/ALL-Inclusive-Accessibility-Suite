@@ -24,6 +24,17 @@ all-inclusive-accessibility-suite/
 
 ---
 
+## Navigateurs pris en charge
+
+- **Chrome et navigateurs Chromium** (Edge, Brave, Opera…) : `manifest.json`.
+- **Firefox** (142 et plus) : `manifest.firefox.json`.
+
+Une seule base de code : les deux versions partagent `popup.html`, `css/`, `js/`, `assets/` et `src/`.
+Seul le manifeste change. Voir [BUILD.md](BUILD.md) pour construire, tester et publier.
+
+Les réglages exportés au format JSON (`Exporter` / `Importer`) sont **identiques et interchangeables**
+entre les deux navigateurs.
+
 ## État Actuel - Version Stable
 
 Cette section sert de point de référence pour une version où toutes les fonctionnalités implémentées sont stables et fonctionnelles.

@@ -1,3 +1,7 @@
+// Namespace d'API compatible Chrome / Firefox (voir js/background.js).
+// `api` pour tout appel attendu avec `await`, `chrome` pour les callbacks.
+const api = globalThis.browser ?? chrome;
+
 class AccessibilityPopup {
     constructor() {
         this.isTtsEnabled = false;
@@ -243,7 +247,7 @@ class AccessibilityPopup {
 
     async toggleExtension(isEnabled) {
         this.isExtensionEnabled = isEnabled;
-        await chrome.storage.local.set({ isExtensionEnabled: this.isExtensionEnabled });
+        await api.storage.local.set({ isExtensionEnabled: this.isExtensionEnabled });
 
         // Envoyer le message au script de contenu
         await this.sendMessageToContentScript({
@@ -741,7 +745,7 @@ class AccessibilityPopup {
     }
 
     async sendMessageToContentScript(message) {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const [tab] = await api.tabs.query({ active: true, currentWindow: true });
         console.log('sendMessageToContentScript: Attempting to send message:', message, 'to tab:', tab);
         
         if (!tab || !tab.id) {
@@ -761,7 +765,7 @@ class AccessibilityPopup {
         for (let i = 0; i < MAX_RETRIES; i++) {
             try {
                 // Nous attendons une réponse pour savoir si le script de contenu est prêt
-                const response = await chrome.tabs.sendMessage(tab.id, message);
+                const response = await api.tabs.sendMessage(tab.id, message);
                 console.log('sendMessageToContentScript: Message sent successfully to content script. Response:', response);
                 return true; // Le message a été envoyé avec succès
             } catch (error) {
