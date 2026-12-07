@@ -81,6 +81,27 @@ Le code est écrit pour Chrome. Pour rester compatible sans dupliquer, trois rè
    `'wasm-unsafe-eval'` dans la CSP, `chrome.scripting`, `chrome.action`, `chrome.commands` et
    `speechSynthesis` fonctionnent dans les deux.
 
+## Lignes alternées : comment ça marche
+
+« Les lignes » d'une page ne sont pas des éléments HTML : ce sont les *line boxes* du moteur de
+rendu. `Range.getClientRects()` en renvoie un rectangle par ligne dessinée, ce qui permet de
+reproduire le rendu réel sans toucher au balisage du site.
+
+| Mode | Technique | Limite |
+|---|---|---|
+| Fond coloré | canvas fixe, `mix-blend-mode: multiply` | invisible sur les fonds très sombres (multiplier du noir ne change rien) |
+| Texte coloré | CSS Custom Highlight API (`::highlight()`) | Chrome 105+, Firefox 140+ (compatible avec le minimum de 142) |
+
+Les deux s'appuient sur la même géométrie, donc les lignes paires/impaires coïncident. La
+géométrie est recalculée après un changement de police, de taille ou d'interligne, un
+redimensionnement, le chargement des polices ou une mutation du DOM (amorti à 220 ms). Le
+défilement ne redessine que le canvas.
+
+Fichier de réglages exporté : **`AIAS-Réglages.json`**, avec un champ `schemaVersion`. À l'import,
+le fichier est fusionné avec les valeurs par défaut : un JSON produit par une version antérieure
+reste valide, dans les deux navigateurs.
+
+
 ## Réglages exportés : un seul format pour les deux navigateurs
 
 L'export (`Exporter`) écrit `JSON.stringify(accessibilitySettings)`, l'import relit le même objet.

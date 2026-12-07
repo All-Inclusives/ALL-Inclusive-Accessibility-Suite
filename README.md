@@ -41,7 +41,12 @@ Cette section sert de point de référence pour une version où toutes les fonct
 
 ### Fonctionnalités Implémentées :
 
-*   **Navigation par Onglets :** La navigation entre les catégories "Vision", "Lecture", "Mobilité" et "Cognitive" est pleinement fonctionnelle.
+*   **Navigation par Onglets :** La navigation entre les catégories "Vision", "Lecture", "Lecture adaptée", "Mobilité" et "Cognitive" est pleinement fonctionnelle.
+
+*   **Catégorie Lecture adaptée :**
+    *   **Lignes colorées — fond :** une ligne sur deux reçoit une couleur de fond, avec deux couleurs au choix et une opacité réglable. Les lignes sont celles réellement dessinées par le navigateur : le réglage fonctionne sur n'importe quel site, même sans balisage particulier.
+    *   **Lignes colorées — texte :** le texte lui-même est coloré une ligne sur deux, avec deux couleurs au choix.
+    *   Les deux modes peuvent être activés simultanément.
 
 *   **Catégorie Vision :**
     *   **Taille du texte :** Le slider et les boutons `A-`/`A+` fonctionnent et modifient la taille de la police sur la page.

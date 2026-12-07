@@ -51,6 +51,12 @@ function getDefaultSettings() {
             stopAnimations: false,
             simplifyLayout: false,
             hideImages: false
+        },
+        adapted: {
+            lineStripes: {
+                background: { enabled: false, colorA: '#FFF1BF', colorB: '#E4EEFB', opacity: 0.85 },
+                text: { enabled: false, colorA: '#1F2933', colorB: '#7A2E00' }
+            }
         }
     };
 }

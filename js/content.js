@@ -172,6 +172,301 @@ class ContentScriptApp {
         }
     }
 
+    /* =====================================================================
+       LIGNES ALTERNÉES — fond coloré et/ou couleur du texte
+       ---------------------------------------------------------------------
+       Une « ligne » n'existe pas dans le DOM : ce sont les line boxes du
+       moteur de rendu. Range.getClientRects() en renvoie un rectangle par
+       ligne rendue, ce qui permet de colorier le fond (canvas) et le texte
+       (CSS Custom Highlight API) sans jamais toucher au balisage de la page.
+       ===================================================================== */
+
+    /** Vrai si l'élément est dans un conteneur fixed/sticky (rects non fiables). */
+    _estDansConteneurFixe(el, cache) {
+        let courant = el;
+        while (courant && courant !== document.documentElement) {
+            if (cache.has(courant)) return cache.get(courant);
+            const position = getComputedStyle(courant).position;
+            if (position === 'fixed' || position === 'sticky') {
+                cache.set(courant, true);
+                return true;
+            }
+            courant = courant.parentElement;
+        }
+        return false;
+    }
+
+    /**
+     * Renvoie les lignes rendues de la page, en coordonnées document.
+     * Chaque ligne : { top, height, left, right, fragments: [{ noeud, debut, fin }] }
+     */
+    _lignesDeLaPage() {
+        if (!document.body) return [];
+        const fragments = [];
+        const cacheFixe = new Map();
+
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+            acceptNode: (noeud) => {
+                const texte = noeud.nodeValue;
+                if (!texte || !texte.trim()) return NodeFilter.FILTER_REJECT;
+                const el = noeud.parentElement;
+                if (!el) return NodeFilter.FILTER_REJECT;
+                if (el.closest('#aias-line-stripes, #all-inclusive-reading-guide-top, #all-inclusive-reading-guide-bottom, #all-inclusive-skip-link, script, style, noscript, textarea, input, select, option, svg, canvas, [contenteditable="true"]')) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                const st = getComputedStyle(el);
+                if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return NodeFilter.FILTER_REJECT;
+                if (this._estDansConteneurFixe(el, cacheFixe)) return NodeFilter.FILTER_REJECT;
+                return NodeFilter.FILTER_ACCEPT;
+            }
+        });
+
+        const plage = document.createRange();
+        let noeud;
+        let noeudsVus = 0;
+
+        while ((noeud = walker.nextNode())) {
+            if (++noeudsVus > 6000) break;                 // garde-fou : pages démesurées
+            const longueur = noeud.nodeValue.length;
+            if (longueur > 20000) continue;
+
+            let debut = 0;
+            while (debut < longueur) {
+                plage.setStart(noeud, debut);
+                plage.setEnd(noeud, debut + 1);
+                const boite = plage.getBoundingClientRect();
+                if (boite.width < 0.5 && boite.height < 0.5) { debut++; continue; } // espace replié
+                const haut = boite.top;
+
+                // Recherche dichotomique de la fin de la ligne (top monotone).
+                let bas = debut + 1;
+                let borneHaute = longueur;
+                while (bas < borneHaute) {
+                    const milieu = (bas + borneHaute) >> 1;
+                    plage.setStart(noeud, milieu);
+                    plage.setEnd(noeud, milieu + 1);
+                    const m = plage.getBoundingClientRect();
+                    if (Math.abs(m.top - haut) <= 2) bas = milieu + 1;
+                    else borneHaute = milieu;
+                }
+                const borneFin = bas;
+
+                plage.setStart(noeud, debut);
+                plage.setEnd(noeud, borneFin);
+                const rect = plage.getBoundingClientRect();
+                if (rect.width >= 0.5 && rect.height >= 0.5) {
+                    fragments.push({
+                        noeud, debut, fin: borneFin,
+                        top: rect.top + window.scrollY,
+                        height: rect.height,
+                        left: rect.left + window.scrollX,
+                        right: rect.right + window.scrollX
+                    });
+                }
+                debut = borneFin;
+            }
+        }
+
+        fragments.sort((a, b) => (a.top - b.top) || (a.left - b.left));
+
+        const lignes = [];
+        for (const fragment of fragments) {
+            const derniere = lignes[lignes.length - 1];
+            if (derniere && Math.abs(fragment.top - derniere.top) <= 2) {
+                derniere.fragments.push(fragment);
+                derniere.height = Math.max(derniere.height, fragment.height);
+                derniere.left = Math.min(derniere.left, fragment.left);
+                derniere.right = Math.max(derniere.right, fragment.right);
+            } else {
+                lignes.push({
+                    top: fragment.top, height: fragment.height,
+                    left: fragment.left, right: fragment.right,
+                    fragments: [fragment]
+                });
+            }
+        }
+        return lignes;
+    }
+
+    _assurerCalqueLignes() {
+        let canvas = document.getElementById('aias-line-stripes');
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.id = 'aias-line-stripes';
+            canvas.setAttribute('aria-hidden', 'true');
+            document.documentElement.appendChild(canvas);
+        }
+        canvas.style.display = 'block';
+        return canvas;
+    }
+
+    /** Peint une bande sur deux derrière… non : au-dessus, en multiply. */
+    _dessinerFondLignes(lignes, cfg) {
+        const canvas = this._assurerCalqueLignes();
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const largeur = window.innerWidth;
+        const hauteur = window.innerHeight;
+
+        if (canvas.width !== Math.round(largeur * dpr) || canvas.height !== Math.round(hauteur * dpr)) {
+            canvas.width = Math.round(largeur * dpr);
+            canvas.height = Math.round(hauteur * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, largeur, hauteur);
+        if (!lignes.length) return;
+
+        let minX = Infinity, maxX = -Infinity;
+        for (const ligne of lignes) {
+            if (ligne.left < minX) minX = ligne.left;
+            if (ligne.right > maxX) maxX = ligne.right;
+        }
+        minX -= 6; maxX += 6;
+
+        const decalageY = window.scrollY;
+        const decalageX = window.scrollX;
+        ctx.globalAlpha = cfg.opacity === undefined ? 0.85 : cfg.opacity;
+
+        lignes.forEach((ligne, index) => {
+            const y = ligne.top - decalageY;
+            if (y + ligne.height < 0 || y > hauteur) return;   // hors écran
+            ctx.fillStyle = index % 2 === 0 ? cfg.colorA : cfg.colorB;
+            ctx.fillRect(minX - decalageX, y, maxX - minX, ligne.height);
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    /** Colorie le texte lui-même, une ligne sur deux, via ::highlight(). */
+    _appliquerCouleurLignes(lignes, cfg) {
+        if (!window.CSS || !CSS.highlights || typeof Highlight === 'undefined') {
+            console.warn('Lignes alternées : CSS Custom Highlight API indisponible dans ce navigateur.');
+            return;
+        }
+        const paires = new Highlight();
+        const impaires = new Highlight();
+        lignes.forEach((ligne, index) => {
+            const cible = index % 2 === 0 ? paires : impaires;
+            for (const fragment of ligne.fragments) {
+                if (fragment.fin <= fragment.debut) continue;
+                const range = document.createRange();
+                range.setStart(fragment.noeud, fragment.debut);
+                range.setEnd(fragment.noeud, fragment.fin);
+                cible.add(range);
+            }
+        });
+        CSS.highlights.set('aias-lignes-paires', paires);
+        CSS.highlights.set('aias-lignes-impaires', impaires);
+        this._updateDynamicStyle('lineStripesText', `
+            ::highlight(aias-lignes-paires) { color: ${cfg.colorA}; }
+            ::highlight(aias-lignes-impaires) { color: ${cfg.colorB}; }
+        `);
+    }
+
+    _retirerCouleurLignes() {
+        if (window.CSS && CSS.highlights) {
+            CSS.highlights.delete('aias-lignes-paires');
+            CSS.highlights.delete('aias-lignes-impaires');
+        }
+        this._removeDynamicStyle('lineStripesText');
+    }
+
+    _rafraichirLignesStripes() {
+        const cfg = this._lineStripesCfg;
+        if (!cfg) return;
+
+        const lignes = this._lignesDeLaPage();
+        this._lineStripesLignes = lignes;
+
+        if (cfg.background.enabled) {
+            this._updateDynamicStyle('lineStripesCanvas', `
+                #aias-line-stripes {
+                    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                    pointer-events: none; z-index: 2147483646; mix-blend-mode: multiply;
+                }
+            `);
+            this._dessinerFondLignes(lignes, cfg.background);
+        } else {
+            const canvas = document.getElementById('aias-line-stripes');
+            if (canvas) canvas.style.display = 'none';
+            this._removeDynamicStyle('lineStripesCanvas');
+        }
+
+        if (cfg.text.enabled) this._appliquerCouleurLignes(lignes, cfg.text);
+        else this._retirerCouleurLignes();
+    }
+
+    _planifierLignesStripes(delai = 220) {
+        if (!this._lineStripesCfg) return;
+        clearTimeout(this._lineStripesTimer);
+        this._lineStripesTimer = setTimeout(() => {
+            this._lineStripesTimer = null;
+            this._rafraichirLignesStripes();
+        }, delai);
+    }
+
+    _brancherLignesStripes() {
+        if (this._lineStripesBound) return;
+        this._lineStripesBound = true;
+
+        this._lineStripesScroll = () => {
+            if (this._lineStripesRaf) return;
+            this._lineStripesRaf = requestAnimationFrame(() => {
+                this._lineStripesRaf = null;
+                const cfg = this._lineStripesCfg;
+                if (cfg && cfg.background.enabled && this._lineStripesLignes) {
+                    this._dessinerFondLignes(this._lineStripesLignes, cfg.background);
+                }
+            });
+        };
+        window.addEventListener('scroll', this._lineStripesScroll, { passive: true });
+
+        this._lineStripesResize = () => this._planifierLignesStripes();
+        window.addEventListener('resize', this._lineStripesResize);
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => this._planifierLignesStripes());
+        }
+
+        this._lineStripesObserver = new MutationObserver(() => this._planifierLignesStripes());
+        if (document.body) {
+            this._lineStripesObserver.observe(document.body, {
+                childList: true, subtree: true, characterData: true
+            });
+        }
+    }
+
+    _arreterLignesStripes() {
+        clearTimeout(this._lineStripesTimer);
+        this._lineStripesTimer = null;
+        if (this._lineStripesRaf) cancelAnimationFrame(this._lineStripesRaf);
+        this._lineStripesRaf = null;
+
+        if (this._lineStripesObserver) {
+            this._lineStripesObserver.disconnect();
+            this._lineStripesObserver = null;
+        }
+        if (this._lineStripesBound) {
+            window.removeEventListener('scroll', this._lineStripesScroll);
+            window.removeEventListener('resize', this._lineStripesResize);
+            this._lineStripesBound = false;
+        }
+
+        this._retirerCouleurLignes();
+        const canvas = document.getElementById('aias-line-stripes');
+        if (canvas) canvas.remove();
+        this._removeDynamicStyle('lineStripesCanvas');
+        this._lineStripesLignes = null;
+    }
+
+    _applyLineStripes(cfg) {
+        const valide = cfg && cfg.background && cfg.text;
+        this._lineStripesCfg = valide ? cfg : null;
+        const actif = valide && (cfg.background.enabled || cfg.text.enabled);
+        if (!actif) { this._arreterLignesStripes(); return; }
+        this._brancherLignesStripes();
+        this._planifierLignesStripes(0);
+    }
+
     _applyReadingGuide(guideSettings) {
         console.log("ContentScriptApp: _applyReadingGuide called with settings:", guideSettings);
         const enabled = guideSettings.enabled;
@@ -475,7 +770,8 @@ class ContentScriptApp {
             'caretBrowsing': ['mobility', 'caretBrowsing'],
             'stopAnimations': ['cognitive', 'stopAnimations'],
             'simplifyLayout': ['cognitive', 'simplifyLayout'],
-            'hideImages': ['cognitive', 'hideImages']
+            'hideImages': ['cognitive', 'hideImages'],
+            'lineStripes': ['adapted', 'lineStripes']
         };
 
         const path = settingPathMap[setting];
@@ -539,9 +835,16 @@ class ContentScriptApp {
             case 'hideImages':
                 this._applyHideImages(value);
                 break;
+            case 'lineStripes':
+                this._applyLineStripes(value);
+                break;
             default:
                 console.warn(`ContentScriptApp: Unknown setting: ${setting}`);
         }
+
+        // Les réglages typographiques modifient les retours à la ligne :
+        // il faut recalculer la géométrie des lignes alternées.
+        this._planifierLignesStripes();
     }
 
     setNestedProperty(obj, path, value) {
@@ -573,10 +876,12 @@ class ContentScriptApp {
         this._applyStopAnimations(settings.cognitive.stopAnimations);
         this._applySimplifyLayout(settings.cognitive.simplifyLayout);
         this._applyHideImages(settings.cognitive.hideImages);
+        this._applyLineStripes(settings.adapted && settings.adapted.lineStripes);
     }
 
     resetAllSettings() {
         console.log('ContentScriptApp: Resetting all settings.');
+        this._applyLineStripes(null);
         this._removeDynamicStyle('fontSize'); // Supprime le style de taille de police
         document.body.style.letterSpacing = '';
         document.body.style.lineHeight = '';
