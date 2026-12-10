@@ -329,7 +329,31 @@ class ContentScriptApp {
                 });
             }
         }
-        return lignes;
+        // Écarte les fragments situés hors du document (éléments masqués par un
+        // décalage de plusieurs milliers de pixels). Ils faussaient la parité et
+        // le cadrage horizontal des bandes.
+        const hauteurDocument = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+        const retenues = lignes.filter((ligne) =>
+            ligne.top + ligne.height > -400 && ligne.top < hauteurDocument + 400
+        );
+
+        // Une bande occupe tout l'interligne, centrée sur le texte : sans cela,
+        // la hauteur du fragment (celle des glyphes) laisse des trous entre les
+        // lignes, et l'alternance ressemble à des rayures détachées.
+        for (let i = 0; i < retenues.length; i++) {
+            const ligne = retenues[i];
+            const suivante = retenues[i + 1];
+            const ecart = suivante ? suivante.top - ligne.top : 0;
+            if (ecart > 0 && ecart <= ligne.height * 1.8) {
+                const marge = (ecart - ligne.height) / 2;
+                ligne.bandTop = ligne.top - marge;
+                ligne.bandHeight = ecart;
+            } else {
+                ligne.bandTop = ligne.top;
+                ligne.bandHeight = ligne.height;
+            }
+        }
+        return retenues;
     }
 
     _assurerCalqueLignes() {
@@ -349,8 +373,10 @@ class ContentScriptApp {
         const canvas = this._assurerCalqueLignes();
         const ctx = canvas.getContext('2d');
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const largeur = window.innerWidth;
-        const hauteur = window.innerHeight;
+        // clientWidth/Height excluent les barres de défilement, contrairement à
+        // innerWidth/Height : sans cela l'image était étirée horizontalement.
+        const largeur = document.documentElement.clientWidth;
+        const hauteur = document.documentElement.clientHeight;
 
         if (canvas.width !== Math.round(largeur * dpr) || canvas.height !== Math.round(hauteur * dpr)) {
             canvas.width = Math.round(largeur * dpr);
@@ -372,10 +398,11 @@ class ContentScriptApp {
         ctx.globalAlpha = cfg.opacity === undefined ? 0.85 : cfg.opacity;
 
         lignes.forEach((ligne, index) => {
-            const y = ligne.top - decalageY;
-            if (y + ligne.height < 0 || y > hauteur) return;   // hors écran
+            const haut = (ligne.bandTop === undefined ? ligne.top : ligne.bandTop) - decalageY;
+            const hauteurBande = ligne.bandHeight === undefined ? ligne.height : ligne.bandHeight;
+            if (haut + hauteurBande < 0 || haut > hauteur) return;   // hors écran
             ctx.fillStyle = index % 2 === 0 ? cfg.colorA : cfg.colorB;
-            ctx.fillRect(minX - decalageX, y, maxX - minX, ligne.height);
+            ctx.fillRect(minX - decalageX, haut, maxX - minX, hauteurBande);
         });
         ctx.globalAlpha = 1;
     }
