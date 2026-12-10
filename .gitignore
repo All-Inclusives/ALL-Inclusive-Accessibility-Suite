@@ -1,5 +1,6 @@
 dist/
 node_modules/
 *.xpi
+dev-profil/
 captures/.profil*/
 captures/.diag*/

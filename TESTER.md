@@ -3,7 +3,24 @@
 Guide pour installer l'extension dans Chrome et dans Firefox depuis ce dépôt, sans passer
 par les boutiques.
 
-## 1. Construire les paquets
+## 1. Méthode rapide (recommandée)
+
+Double-clic sur l'un de ces deux fichiers, à la racine du dépôt :
+
+| Fichier | Ce qu'il fait |
+|---|---|
+| **`Tester Chrome.cmd`** | construit les paquets, ouvre Chrome avec l'extension **déjà chargée** et la page de test |
+| **`Tester Firefox.cmd`** | construit les paquets, ouvre Firefox avec l'extension **déjà chargée** (via `web-ext run`) |
+
+Aucun clic dans `chrome://extensions` ni dans `about:debugging`. Il ne reste qu'à cliquer sur
+l'icône de l'extension, puis sur l'onglet **🎨 Lecture adaptée**.
+
+Pour Firefox, la première exécution télécharge `web-ext` (quelques secondes) ; les suivantes
+sont immédiates.
+
+> Si un lanceur échoue, la méthode manuelle ci-dessous fonctionne toujours.
+
+## 2. Construire les paquets
 
 À la racine du dépôt :
 
@@ -12,12 +29,9 @@ pwsh -File tools/build.ps1
 ```
 
 Cela crée `dist/chrome/`, `dist/firefox/` et les deux fichiers `.zip`. À refaire après chaque
-modification du code.
+modification du code — les lanceurs automatiques le font pour vous s'il manque.
 
-> Double-clic sur `Tester.cmd` : construit et ouvre directement les bons dossiers et les bons
-> écrans dans les deux navigateurs.
-
-## 2. Chrome / Edge
+## 3. Chrome / Edge
 
 1. Ouvrir `chrome://extensions` (ou `edge://extensions`).
 2. Activer **Mode développeur** (interrupteur en haut à droite).
@@ -28,7 +42,7 @@ modification du code.
 Après une modification : bouton **↻ Actualiser** sur la carte de l'extension, puis recharger
 l'onglet testé (F5).
 
-## 3. Firefox
+## 4. Firefox
 
 1. Ouvrir `about:debugging#/runtime/this-firefox`.
 2. Cliquer **Charger un module complémentaire temporaire…**
@@ -39,7 +53,7 @@ Après une modification : bouton **Recharger** à côté de l'extension, puis re
 > Le chargement temporaire disparaît à la fermeture de Firefox : c'est normal, et c'est ce qui
 > permet d'installer une version non signée. Pour tester à nouveau, refaire les trois étapes.
 
-## 4. Tester les lignes alternées
+## 5. Tester les lignes alternées
 
 1. Ouvrir une page riche en texte, par exemple
    `https://fr.wikipedia.org/wiki/Dyslexie`.
@@ -60,14 +74,14 @@ Points à surveiller pendant le test :
 - le défilement ne doit pas provoquer de saccade ;
 - aucun clignotement de la page lors d'un changement de réglage.
 
-## 5. Vérifier le panneau
+## 6. Vérifier le panneau
 
 - Le panneau doit faire **600 px de haut au maximum**, avec une barre de défilement dans la
   zone de contenu.
 - Le pied de page (Importer / Exporter / Réinitialiser / Appliquer tout) doit rester visible
   sans défiler.
 
-## 6. Tests automatisés
+## 7. Tests automatisés
 
 Ils nécessitent Chrome et Node.js, et pilotent l'extension réelle :
 
@@ -76,7 +90,7 @@ node tools/captures/test-lignes.mjs       # lignes alternées (15 vérifications
 node tools/captures/test-regressions.mjs  # panneau 600 px et isolation des styles
 ```
 
-## 7. Exporter / importer les réglages
+## 8. Exporter / importer les réglages
 
 - **Exporter** télécharge `AIAS-Réglages.json`.
 - **Importer** accepte un fichier produit par Chrome comme par Firefox, y compris un fichier
