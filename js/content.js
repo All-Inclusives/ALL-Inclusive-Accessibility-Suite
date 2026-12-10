@@ -254,6 +254,14 @@ class ContentScriptApp {
             const longueur = noeud.nodeValue.length;
             if (longueur > 20000) continue;
 
+            // Conteneur d'alternance : le bloc de texte (paragraphe, item, titre)
+            // puis son parent. Deux colonnes voisines ont ainsi deux conteneurs
+            // distincts, donc deux alternances indépendantes.
+            const blocTexte = noeud.parentElement.closest(
+                'p, li, h1, h2, h3, h4, h5, h6, dd, dt, blockquote, td, th, figcaption, pre'
+            ) || noeud.parentElement;
+            const conteneur = blocTexte.parentElement || blocTexte;
+
             let debut = 0;
             while (debut < longueur) {
                 plage.setStart(noeud, debut);
@@ -284,7 +292,8 @@ class ContentScriptApp {
                         top: rect.top + window.scrollY,
                         height: rect.height,
                         left: rect.left + window.scrollX,
-                        right: rect.right + window.scrollX
+                        right: rect.right + window.scrollX,
+                        conteneur
                     });
                 }
                 debut = borneFin;
@@ -316,6 +325,7 @@ class ContentScriptApp {
                     derniere.largeurRef = largeur;
                     derniere.top = fragment.top;
                     derniere.height = fragment.height;
+                    derniere.conteneur = fragment.conteneur;
                 }
             } else {
                 lignes.push({
@@ -325,6 +335,7 @@ class ContentScriptApp {
                     left: fragment.left,
                     right: fragment.right,
                     largeurRef: fragment.right - fragment.left,
+                    conteneur: fragment.conteneur,
                     fragments: [fragment]
                 });
             }
@@ -337,20 +348,45 @@ class ContentScriptApp {
             ligne.top + ligne.height > -400 && ligne.top < hauteurDocument + 400
         );
 
-        // Une bande occupe tout l'interligne, centrée sur le texte : sans cela,
-        // la hauteur du fragment (celle des glyphes) laisse des trous entre les
-        // lignes, et l'alternance ressemble à des rayures détachées.
-        for (let i = 0; i < retenues.length; i++) {
-            const ligne = retenues[i];
-            const suivante = retenues[i + 1];
-            const ecart = suivante ? suivante.top - ligne.top : 0;
-            if (ecart > 0 && ecart <= ligne.height * 1.8) {
-                const marge = (ecart - ligne.height) / 2;
-                ligne.bandTop = ligne.top - marge;
-                ligne.bandHeight = ecart;
-            } else {
-                ligne.bandTop = ligne.top;
-                ligne.bandHeight = ligne.height;
+        // Alternance PAR CONTENEUR : chaque colonne, chaque bloc de texte a sa
+        // propre grille. Une alternance globale décalait forcément une colonne
+        // dès que deux blocs ont des rythmes de lignes différents.
+        const groupes = new Map();
+        for (const ligne of retenues) {
+            const cle = ligne.conteneur || null;
+            if (!groupes.has(cle)) groupes.set(cle, []);
+            groupes.get(cle).push(ligne);
+        }
+
+        for (const groupe of groupes.values()) {
+            groupe.sort((a, b) => a.top - b.top);
+
+            let gauche = Infinity;
+            let droite = -Infinity;
+            for (const ligne of groupe) {
+                if (ligne.left < gauche) gauche = ligne.left;
+                if (ligne.right > droite) droite = ligne.right;
+            }
+
+            for (let i = 0; i < groupe.length; i++) {
+                const ligne = groupe[i];
+                const suivante = groupe[i + 1];
+                const ecart = suivante ? suivante.top - ligne.top : 0;
+
+                // La bande occupe tout l'interligne et se centre sur le texte :
+                // sinon un trou subsiste entre deux lignes.
+                if (ecart > 0 && ecart <= ligne.height * 1.8) {
+                    const marge = (ecart - ligne.height) / 2;
+                    ligne.bandTop = ligne.top - marge;
+                    ligne.bandHeight = ecart;
+                } else {
+                    ligne.bandTop = ligne.top;
+                    ligne.bandHeight = ligne.height;
+                }
+
+                ligne.bandLeft = gauche;
+                ligne.bandRight = droite;
+                ligne.parite = i % 2;
             }
         }
         return retenues;
@@ -386,23 +422,19 @@ class ContentScriptApp {
         ctx.clearRect(0, 0, largeur, hauteur);
         if (!lignes.length) return;
 
-        let minX = Infinity, maxX = -Infinity;
-        for (const ligne of lignes) {
-            if (ligne.left < minX) minX = ligne.left;
-            if (ligne.right > maxX) maxX = ligne.right;
-        }
-        minX -= 6; maxX += 6;
-
         const decalageY = window.scrollY;
         const decalageX = window.scrollX;
         ctx.globalAlpha = cfg.opacity === undefined ? 0.85 : cfg.opacity;
 
-        lignes.forEach((ligne, index) => {
-            const haut = (ligne.bandTop === undefined ? ligne.top : ligne.bandTop) - decalageY;
-            const hauteurBande = ligne.bandHeight === undefined ? ligne.height : ligne.bandHeight;
-            if (haut + hauteurBande < 0 || haut > hauteur) return;   // hors écran
-            ctx.fillStyle = index % 2 === 0 ? cfg.colorA : cfg.colorB;
-            ctx.fillRect(minX - decalageX, haut, maxX - minX, hauteurBande);
+        lignes.forEach((ligne) => {
+            const haut = ligne.bandTop - decalageY;
+            if (haut + ligne.bandHeight < 0 || haut > hauteur) return;   // hors écran
+            // Chaque bande couvre sa propre colonne, pas la largeur de la page :
+            // les marges vides et les colonnes voisines restent intactes.
+            const gauche = ligne.bandLeft - decalageX - 4;
+            const largeurBande = ligne.bandRight - ligne.bandLeft + 8;
+            ctx.fillStyle = ligne.parite === 0 ? cfg.colorA : cfg.colorB;
+            ctx.fillRect(gauche, haut, largeurBande, ligne.bandHeight);
         });
         ctx.globalAlpha = 1;
     }
@@ -415,8 +447,8 @@ class ContentScriptApp {
         }
         const paires = new Highlight();
         const impaires = new Highlight();
-        lignes.forEach((ligne, index) => {
-            const cible = index % 2 === 0 ? paires : impaires;
+        lignes.forEach((ligne) => {
+            const cible = ligne.parite === 0 ? paires : impaires;
             for (const fragment of ligne.fragments) {
                 if (fragment.fin <= fragment.debut) continue;
                 const range = document.createRange();
