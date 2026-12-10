@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 REM Lance Chrome avec l'extension chargee, sans passer par chrome://extensions.
 setlocal
 cd /d "%~dp0"

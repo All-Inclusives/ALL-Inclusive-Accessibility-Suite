@@ -18,6 +18,12 @@ l'icône de l'extension, puis sur l'onglet **🎨 Lecture adaptée**.
 Pour Firefox, la première exécution télécharge `web-ext` (quelques secondes) ; les suivantes
 sont immédiates.
 
+Le lanceur Chrome utilise un profil situé dans `%LOCALAPPDATA%\AIAS-dev\profil` : vos réglages
+de test y sont conservés d'une session à l'autre, et il reste hors du dépôt (donc jamais
+empaqueté). Si une instance de test traîne encore, elle est arrêtée automatiquement avant le
+nouveau lancement — ne relancez donc pas le script en pensant « réutiliser » la fenêtre
+ouverte : il la remplace.
+
 > Si un lanceur échoue, la méthode manuelle ci-dessous fonctionne toujours.
 
 ## 2. Construire les paquets

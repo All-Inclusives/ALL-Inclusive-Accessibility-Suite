@@ -5,20 +5,28 @@
 //
 // Aucun clic dans chrome://extensions : l'extension est chargée via l'API de
 // débogage de Chrome (Extensions.loadUnpacked), qui remplace --load-extension
-// depuis Chrome 137. Le profil est dédié au développement, donc vos réglages
-// personnels ne sont pas touchés.
+// depuis Chrome 137.
+//
+// Le profil vit dans %LOCALAPPDATA%\AIAS-dev\profil : il persiste d'un test à
+// l'autre (vos réglages sont conservés) et reste hors du dépôt, donc jamais
+// empaqueté dans l'extension. Si une instance précédente traîne, elle est
+// arrêtée automatiquement avant le lancement.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const EXT = path.join(ROOT, 'dist', 'chrome');
-const PROFIL = path.join(ROOT, 'dev-profil');
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PAGE = 'https://fr.wikipedia.org/wiki/Dyslexie';
 const PORT = 9340;
 const HEADLESS = !!process.env.AIAS_HEADLESS;
+const PROFIL = path.join(
+  process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'),
+  'AIAS-dev', 'profil'
+);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,15 +55,30 @@ function connect(url) {
   });
 }
 
+/** Arrête les instances Chrome qui utilisent notre profil de développement. */
+function libererProfil() {
+  try {
+    const sortie = execFileSync('powershell', [
+      '-NoProfile', '-Command',
+      `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*AIAS-dev*' } | ForEach-Object { $_.ProcessId }`
+    ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const pids = sortie.split(/\s+/).filter((v) => /^\d+$/.test(v));
+    for (const pid of pids) {
+      try { execFileSync('taskkill', ['/PID', pid, '/T', '/F'], { stdio: 'ignore' }); } catch { /* déjà arrêté */ }
+    }
+    if (pids.length) console.log(`${pids.length} instance(s) Chrome précédente(s) arrêtée(s).`);
+  } catch { /* pas de processus, ou PowerShell indisponible */ }
+}
+
 async function attendreCdp() {
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 60; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${PORT}/json/version`);
       if (r.ok) return (await r.json()).webSocketDebuggerUrl;
     } catch { /* pas encore prêt */ }
     await sleep(250);
   }
-  throw new Error('Chrome n\'a pas ouvert son port de débogage');
+  return null;
 }
 
 async function main() {
@@ -64,7 +87,9 @@ async function main() {
     throw new Error('dist/chrome absent — lancez d\'abord tools/build.ps1');
   }
 
+  libererProfil();
   fs.mkdirSync(PROFIL, { recursive: true });
+
   const args = [
     '--no-first-run', '--no-default-browser-check',
     '--enable-unsafe-extension-debugging',
@@ -75,9 +100,23 @@ async function main() {
   if (HEADLESS) args.unshift('--headless=new', '--disable-gpu');
 
   const chrome = spawn(CHROME, args, { stdio: 'ignore', detached: true });
+  let termine = false;
+  chrome.on('exit', () => { termine = true; });
+
+  const wsUrl = await attendreCdp();
+  if (!wsUrl) {
+    try { spawn('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ignore */ }
+    throw new Error(
+      'Chrome n\'a pas ouvert son port de débogage.\n' +
+      '  - Un autre Chrome utilise-t-il le profil ?\n' +
+      '  - Le port 9340 est-il occupé ?\n' +
+      (termine ? '  - Le processus Chrome s\'est arrêté immédiatement.' : '')
+    );
+  }
+
   let cdp;
   try {
-    cdp = await connect(await attendreCdp());
+    cdp = await connect(wsUrl);
     const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
     console.log('Extension chargée :', id);
 
@@ -106,7 +145,7 @@ async function main() {
     console.log('Cliquez sur l\'icône All-Inclusive dans la barre d\'outils, puis :');
     console.log('  onglet « Lecture adaptée » -> activer les lignes colorées.');
     console.log('');
-    console.log('Fermez Chrome pour terminer. (Ne pas relancer ce script tant que Chrome tourne.)');
+    console.log('Fermez Chrome pour terminer.');
     cdp.close();
   } catch (e) {
     try { spawn('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ignore */ }
@@ -114,4 +153,4 @@ async function main() {
   }
 }
 
-main().then(() => process.exit(0)).catch((e) => { console.error('ERREUR :', e.message); process.exit(1); });
+main().then(() => process.exit(0)).catch((e) => { console.error('\nERREUR :', e.message); process.exit(1); });

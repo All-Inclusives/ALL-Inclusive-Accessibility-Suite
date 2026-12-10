@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 REM Lance Firefox avec l'extension chargee, sans passer par about:debugging.
 setlocal
 cd /d "%~dp0"
