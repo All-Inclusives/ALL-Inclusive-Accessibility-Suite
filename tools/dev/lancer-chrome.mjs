@@ -95,7 +95,7 @@ async function main() {
     '--enable-unsafe-extension-debugging',
     `--user-data-dir=${PROFIL}`,
     `--remote-debugging-port=${PORT}`,
-    'about:blank'
+    'chrome://extensions'
   ];
   if (HEADLESS) args.unshift('--headless=new', '--disable-gpu');
 
@@ -120,6 +120,15 @@ async function main() {
     const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
     console.log('Extension chargée :', id);
 
+    // Confirme que le script d'arrière-plan tourne réellement.
+    let arrierePlan = false;
+    for (let i = 0; i < 12 && !arrierePlan; i++) {
+      const { targetInfos } = await cdp.send('Target.getTargets');
+      arrierePlan = targetInfos.some((t) => t.url === `chrome-extension://${id}/js/background.js`);
+      if (!arrierePlan) await sleep(250);
+    }
+    console.log('Script d\'arrière-plan actif :', arrierePlan ? 'oui' : 'non (voir chrome://extensions)');
+
     const { targetId } = await cdp.send('Target.createTarget', { url: PAGE });
 
     if (HEADLESS) {
@@ -141,9 +150,16 @@ async function main() {
     }
 
     console.log('');
-    console.log('Chrome est ouvert avec l\'extension chargée.');
-    console.log('Cliquez sur l\'icône All-Inclusive dans la barre d\'outils, puis :');
-    console.log('  onglet « Lecture adaptée » -> activer les lignes colorées.');
+    console.log('Chrome est ouvert avec deux onglets :');
+    console.log('  1. chrome://extensions  -> la carte « All-Inclusive Accessibility Suite » doit y figurer');
+    console.log('  2. la page de test Wikipédia');
+    console.log('');
+    console.log('L\'icône n\'est PAS dans la barre d\'outils par défaut :');
+    console.log('  cliquez sur la pièce de puzzle (à droite de la barre d\'adresse),');
+    console.log('  puis sur l\'épingle à côté de « All-Inclusive Accessibility Suite ».');
+    console.log('');
+    console.log('Adresse directe du panneau :');
+    console.log(`  chrome-extension://${id}/popup.html`);
     console.log('');
     console.log('Fermez Chrome pour terminer.');
     cdp.close();
