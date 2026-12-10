@@ -296,15 +296,35 @@ class ContentScriptApp {
         const lignes = [];
         for (const fragment of fragments) {
             const derniere = lignes[lignes.length - 1];
-            if (derniere && Math.abs(fragment.top - derniere.top) <= 2) {
+
+            // Un fragment appartient à la ligne courante s'il la chevauche
+            // verticalement. Les exposants, le code en ligne ou les petites
+            // capitales ont un « top » différent : sans ce test, ils créaient
+            // une fausse ligne et décalaient l'alternance de toute la suite.
+            const chevauche = derniere && fragment.top < derniere.bas - 1;
+
+            if (chevauche) {
                 derniere.fragments.push(fragment);
-                derniere.height = Math.max(derniere.height, fragment.height);
                 derniere.left = Math.min(derniere.left, fragment.left);
                 derniere.right = Math.max(derniere.right, fragment.right);
+                derniere.bas = Math.max(derniere.bas, fragment.top + fragment.height);
+
+                // La géométrie de la bande suit le fragment le plus large
+                // (le texte principal), pas un exposant qui la déformerait.
+                const largeur = fragment.right - fragment.left;
+                if (largeur > derniere.largeurRef) {
+                    derniere.largeurRef = largeur;
+                    derniere.top = fragment.top;
+                    derniere.height = fragment.height;
+                }
             } else {
                 lignes.push({
-                    top: fragment.top, height: fragment.height,
-                    left: fragment.left, right: fragment.right,
+                    top: fragment.top,
+                    height: fragment.height,
+                    bas: fragment.top + fragment.height,
+                    left: fragment.left,
+                    right: fragment.right,
+                    largeurRef: fragment.right - fragment.left,
                     fragments: [fragment]
                 });
             }
