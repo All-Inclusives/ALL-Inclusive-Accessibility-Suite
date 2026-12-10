@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All-Inclusive Accessibility Suite — extension d'accessibilité pour Chrome et Firefox</title>
+<meta name="description" content="Adaptez n'importe quel site web à vos besoins : taille du texte, contraste, polices adaptées, lignes colorées, guide de lecture, navigation clavier. Gratuit, sans compte, sans collecte de données.">
+<link rel="icon" href="logo.png" type="image/png">
+<style>
+  :root {
+    --orange: #ED7203;        /* accent décoratif */
+    --orange-fonce: #B45309;  /* texte et boutons : contraste conforme */
+    --encre: #1F2933;
+    --gris: #55636F;
+    --fond: #F7F8FA;
+    --carte: #FFFFFF;
+    --bord: #E2E6EA;
+    --bleu: #123A63;
+    --rayon: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--encre);
+    background: var(--fond);
+  }
+
+  a { color: var(--orange-fonce); }
+  a:hover { text-decoration-thickness: 2px; }
+
+  :focus-visible {
+    outline: 3px solid var(--orange-fonce);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .lien-evitement {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--encre);
+    color: #fff;
+    padding: 12px 18px;
+    z-index: 100;
+    border-radius: 0 0 8px 0;
+  }
+  .lien-evitement:focus { left: 0; }
+
+  .conteneur {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ---------- En-tête ---------- */
+  header.site {
+    background: var(--carte);
+    border-bottom: 1px solid var(--bord);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .barre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 72px;
+  }
+  .marque {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--encre);
+    font-weight: 700;
+  }
+  .marque img { width: 40px; height: 40px; border-radius: 10px; }
+  nav.principale { display: flex; gap: 22px; flex-wrap: wrap; }
+  nav.principale a {
+    color: var(--gris);
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 6px 2px;
+    border-bottom: 3px solid transparent;
+  }
+  nav.principale a:hover { color: var(--orange-fonce); border-bottom-color: var(--orange); }
+
+  /* ---------- Héros ---------- */
+  .heros {
+    background:
+      radial-gradient(900px 320px at 15% -10%, rgba(237, 114, 3, .12), transparent 60%),
+      var(--carte);
+    border-bottom: 1px solid var(--bord);
+    padding: 64px 0 56px;
+  }
+  .etiquette {
+    display: inline-block;
+    background: #FDF1E3;
+    color: var(--orange-fonce);
+    border: 1px solid #F6D9B8;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-size: 44px;
+    line-height: 1.15;
+    margin: 0 0 16px;
+    letter-spacing: -0.5px;
+  }
+  .accroche {
+    font-size: 20px;
+    color: var(--gris);
+    max-width: 760px;
+    margin: 0 0 30px;
+  }
+  .actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 16px;
+    text-decoration: none;
+    border: 2px solid transparent;
+  }
+  .bouton.principal {
+    background: var(--orange-fonce);
+    color: #fff;
+  }
+  .bouton.principal:hover { background: #96450A; }
+  .bouton.secondaire {
+    background: var(--carte);
+    color: var(--encre);
+    border-color: var(--bord);
+  }
+  .bouton.secondaire:hover { border-color: var(--orange); }
+  .precisions { margin: 20px 0 0; color: var(--gris); font-size: 15px; }
+
+  /* ---------- Sections ---------- */
+  section { padding: 56px 0; }
+  section h2 {
+    font-size: 29px;
+    margin: 0 0 8px;
+    letter-spacing: -0.3px;
+  }
+  .sous-titre { color: var(--gris); margin: 0 0 30px; max-width: 740px; }
+
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .carte {
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: var(--rayon);
+    padding: 24px 26px;
+  }
+  .carte h3 {
+    font-size: 18px;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .carte p { margin: 0; color: var(--gris); font-size: 15.5px; }
+  .carte ul { margin: 8px 0 0; padding-left: 20px; color: var(--gris); font-size: 15.5px; }
+  .carte li { margin: 4px 0; }
+
+  /* ---------- Nouveautés ---------- */
+  .journal { list-style: none; margin: 0; padding: 0; }
+  .journal li {
+    position: relative;
+    padding: 0 0 26px 30px;
+    border-left: 2px solid var(--bord);
+    margin-left: 8px;
+  }
+  .journal li:last-child { padding-bottom: 0; border-left-color: transparent; }
+  .journal li::before {
+    content: "";
+    position: absolute;
+    left: -9px;
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--carte);
+    border: 3px solid var(--orange);
+  }
+  .journal .quand { font-size: 14px; font-weight: 700; color: var(--orange-fonce); text-transform: uppercase; letter-spacing: .6px; }
+  .journal h3 { font-size: 19px; margin: 4px 0 6px; }
+  .journal p { margin: 0; color: var(--gris); font-size: 15.5px; }
+
+  /* ---------- Téléchargement ---------- */
+  .telechargements { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .telechargement {
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: var(--rayon);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .telechargement .entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .telechargement h3 { font-size: 19px; margin: 0; }
+  .version {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gris);
+    background: var(--fond);
+    border: 1px solid var(--bord);
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  .telechargement p { margin: 0; color: var(--gris); font-size: 15px; }
+  .telechargement .bouton { justify-content: center; }
+
+  .note-json {
+    margin-top: 20px;
+    background: #F1F7F3;
+    border: 1px solid #CFE6D7;
+    border-radius: var(--rayon);
+    padding: 18px 22px;
+    font-size: 15.5px;
+  }
+  .note-json strong { color: #1E5B36; }
+
+  /* ---------- Pied ---------- */
+  footer.site {
+    background: var(--bleu);
+    color: #DCE6F2;
+    padding: 34px 0;
+    font-size: 15px;
+  }
+  footer.site a { color: #fff; }
+  footer.site .barre { align-items: flex-start; }
+  footer.site p { margin: 0 0 6px; }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 33px; }
+    .heros { padding: 44px 0 40px; }
+    nav.principale { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<a class="lien-evitement" href="#contenu">Aller au contenu principal</a>
+
+<header class="site">
+  <div class="conteneur barre">
+    <a class="marque" href="#haut">
+      <img src="logo.png" alt="">
+      All-Inclusive
+    </a>
+    <nav class="principale" aria-label="Navigation principale">
+      <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#nouveautes">Nouveautés</a>
+      <a href="#telecharger">Télécharger</a>
+      <a href="#confidentialite">Vie privée</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+
+  <div class="heros" id="haut">
+    <div class="conteneur">
+      <p class="etiquette">Version 3.0 · Chrome et Firefox</p>
+      <h1>All-Inclusive Accessibility Suite</h1>
+      <p class="accroche">
+        Adaptez n'importe quel site web à vos besoins : taille du texte, contraste,
+        polices adaptées, lignes colorées, guide de lecture, navigation au clavier.
+        Un seul réglage, appliqué partout.
+      </p>
+      <div class="actions">
+        <a class="bouton principal" href="https://chromewebstore.google.com/detail/all-inclusive-accessibili/diccedfajleebaedomkicedddjbkkmfi" rel="noopener">
+          Installer pour Chrome
+        </a>
+        <a class="bouton secondaire" href="https://addons.mozilla.org/fr/firefox/addon/all-inclusive-accessibilitsuit/" rel="noopener">
+          Installer pour Firefox
+        </a>
+      </div>
+      <p class="precisions">
+        Gratuit · sans compte · aucune donnée collectée · licence MPL 2.0
+      </p>
+    </div>
+  </div>
+
+  <section id="fonctionnalites">
+    <div class="conteneur">
+      <h2>Ce que l'extension change</h2>
+      <p class="sous-titre">
+        Les réglages s'appliquent à la page affichée, sans modifier le site lui-même,
+        et sont conservés d'une visite à l'autre.
+      </p>
+
+      <div class="grille">
+        <article class="carte">
+          <h3><span aria-hidden="true">👁️</span> Vision</h3>
+          <ul>
+            <li>Taille du texte, au curseur ou par pas</li>
+            <li>Contraste : normal, sombre, clair, élevé</li>
+            <li>Saturation : normale, élevée, faible, monochrome</li>
+            <li>Surbrillance des titres et des liens</li>
+          </ul>
+        </article>
+
+        <article class="carte">
+          <h3><span aria-hidden="true">📖</span> Lecture</h3>
+          <ul>
+            <li>Polices de lecture : Andika, Atkinson Hyperlegible, Lexend, Luciole, OpenDyslexic, Ubuntu</li>
+            <li>Espacement des lettres et des lignes</li>
+            <li>Guide de lecture qui suit la souris</li>
+          </ul>
+        </article>
+
+        <article class="carte">
+          <h3><span aria-hidden="true">🎨</span> Lecture adaptée</h3>
+          <p>
+            Les lignes réellement affichées sont coloriées une sur deux : soit le fond,
+            soit le texte lui-même, avec deux couleurs au choix. Les deux modes peuvent
+            se cumuler.
+          </p>
+        </article>
+
+        <article class="carte">
+          <h3><span aria-hidden="true">⌨️</span> Navigation et clavier</h3>
+          <ul>
+            <li>Curseur de souris agrandi, couleur et taille réglables</li>
+            <li>Indicateur de focus personnalisable</li>
+            <li>Lien d'évitement « Aller au contenu principal »</li>
+            <li>Navigation au clavier</li>
+          </ul>
+        </article>
+
+        <article class="carte">
+          <h3><span aria-hidden="true">🧠</span> Confort cognitif</h3>
+          <ul>
+            <li>Arrêt des animations</li>
+            <li>Simplification de la mise en page</li>
+            <li>Masquage des images</li>
+          </ul>
+        </article>
+
+        <article class="carte">
+          <h3><span aria-hidden="true">🔊</span> Panneau lisible à voix haute</h3>
+          <p>
+            Le bouton haut-parleur lit les libellés du panneau au survol et au focus
+            clavier : de quoi régler l'extension sans qu'une autre personne lise l'écran.
+            La synthèse vocale du système est utilisée, sans connexion.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="nouveautes">
+    <div class="conteneur">
+      <h2>Nouveautés</h2>
+      <p class="sous-titre">
+        Une seule base de code, deux navigateurs : les nouveautés arrivent en même temps
+        sur Chrome et sur Firefox.
+      </p>
+
+      <ol class="journal">
+        <li>
+          <span class="quand">En préparation · 3.1</span>
+          <h3>Lignes alternées</h3>
+          <p>
+            Colorier le fond ou le texte une ligne sur deux, avec deux couleurs au choix.
+            Les lignes sont celles du rendu réel : le réglage fonctionne sur n'importe quel
+            site, même sans balisage particulier.
+          </p>
+        </li>
+        <li>
+          <span class="quand">Décembre 2026 · 3.0</span>
+          <h3>Arrivée sur Firefox</h3>
+          <p>
+            L'extension est désormais disponible sur Firefox, avec les mêmes réglages que
+            sur Chrome. Les fichiers de configuration exportés sont identiques et
+            interchangeables entre les deux navigateurs.
+          </p>
+        </li>
+        <li>
+          <span class="quand">Novembre 2026 · 3.0</span>
+          <h3>Publication sur le Chrome Web Store</h3>
+          <p>
+            Première version publiée : réglages d'accessibilité complets et export des
+            préférences au format JSON.
+          </p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="telecharger">
+    <div class="conteneur">
+      <h2>Télécharger</h2>
+      <p class="sous-titre">
+        Même extension, mêmes réglages, sur les deux navigateurs.
+      </p>
+
+      <div class="telechargements">
+        <div class="telechargement">
+          <div class="entete">
+            <h3>Chrome, Edge, Brave, Opera</h3>
+            <span class="version">3.0</span>
+          </div>
+          <p>Installation en un clic depuis le Chrome Web Store.</p>
+          <a class="bouton principal" href="https://chromewebstore.google.com/detail/all-inclusive-accessibili/diccedfajleebaedomkicedddjbkkmfi" rel="noopener">
+            Ouvrir la fiche Chrome
+          </a>
+        </div>
+
+        <div class="telechargement">
+          <div class="entete">
+            <h3>Firefox</h3>
+            <span class="version">3.0</span>
+          </div>
+          <p>Disponible sur addons.mozilla.org, la boutique officielle de Mozilla.</p>
+          <a class="bouton secondaire" href="https://addons.mozilla.org/fr/firefox/addon/all-inclusive-accessibilitsuit/" rel="noopener">
+            Ouvrir la fiche Firefox
+          </a>
+        </div>
+      </div>
+
+      <p class="note-json">
+        <strong>Vos réglages voyagent.</strong> Le bouton <em>Exporter</em> produit un fichier
+        <code>AIAS-Réglages.json</code> que vous pouvez réimporter sur un autre ordinateur,
+        sous Chrome comme sous Firefox. Un fichier créé par une version antérieure reste valide.
+      </p>
+    </div>
+  </section>
+
+  <section id="confidentialite">
+    <div class="conteneur">
+      <h2>Vie privée</h2>
+      <p class="sous-titre">
+        Aucune donnée collectée, transmise ou revendue. Aucune requête réseau. Aucun compte,
+        aucune publicité, aucune télémétrie. Les réglages restent dans le stockage de votre
+        navigateur.
+      </p>
+      <div class="carte">
+        <h3>Pourquoi l'extension demande-t-elle l'accès à tous les sites ?</h3>
+        <p>
+          Parce que l'adaptation n'a de sens que sur la page que vous êtes en train de lire.
+          Le script de contenu ajoute uniquement des styles et ses propres éléments ; il ne lit,
+          ne conserve et ne transmet aucun contenu de page.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="conteneur barre">
+    <div>
+      <p><strong>All-Inclusive Accessibility Suite</strong></p>
+      <p>Projet distribué sous Mozilla Public License 2.0.</p>
+    </div>
+    <div>
+      <p><a href="https://www.all-inclusive.ovh/" rel="noopener">all-inclusive.ovh</a></p>
+      <p><a href="https://github.com/All-Inclusives/ALL-Inclusive-Accessibility-Suite" rel="noopener">Code source sur GitHub</a></p>
+      <p><a href="https://github.com/All-Inclusives/ALL-Inclusive-Accessibility-Suite/blob/main/LICENSE" rel="noopener">Licence MPL 2.0</a></p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

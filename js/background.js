@@ -1,6 +1,14 @@
 // p:/All-Inclusive APPS/RGAA4All/js/background.js
 
 /**
+ * Namespace d'API compatible Chrome / Firefox.
+ * - Chrome (MV3) : `chrome.*` renvoie des promesses ; `browser` n'existe pas.
+ * - Firefox : `chrome.*` ne gère que les callbacks, seul `browser.*` renvoie des promesses.
+ * Règle : `api` pour tout appel attendu avec `await`, `chrome` pour les callbacks.
+ */
+const api = globalThis.browser ?? chrome;
+
+/**
  * @returns {object} The default accessibility settings for the extension.
  * This object structure should be kept in sync with the one in popup.js.
  */
@@ -43,6 +51,12 @@ function getDefaultSettings() {
             stopAnimations: false,
             simplifyLayout: false,
             hideImages: false
+        },
+        adapted: {
+            lineStripes: {
+                background: { enabled: false, colorA: '#FFF1BF', colorB: '#E4EEFB', opacity: 0.85 },
+                text: { enabled: false, colorA: '#1F2933', colorB: '#7A2E00' }
+            }
         }
     };
 }
@@ -66,18 +80,18 @@ chrome.runtime.onInstalled.addListener((details) => {
  * Toggles the extension's enabled state and updates the content script.
  */
 async function toggleExtensionState() {
-    const { isExtensionEnabled } = await chrome.storage.local.get('isExtensionEnabled');
+    const { isExtensionEnabled } = await api.storage.local.get('isExtensionEnabled');
     const newState = !isExtensionEnabled;
-    await chrome.storage.local.set({ isExtensionEnabled: newState });
+    await api.storage.local.set({ isExtensionEnabled: newState });
 
     // Notify the active tab to update its state
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
     if (tab?.id) { // Utilise l'optional chaining pour plus de sécurité
         // Update icon and popup state for the specific tab
         if (newState) {
-            await chrome.action.enable(tab.id);
+            await api.action.enable(tab.id);
         } else {
-            await chrome.action.disable(tab.id);
+            await api.action.disable(tab.id);
         }
 
         chrome.tabs.sendMessage(tab.id, {

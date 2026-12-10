@@ -24,13 +24,29 @@ all-inclusive-accessibility-suite/
 
 ---
 
+## Navigateurs pris en charge
+
+- **Chrome et navigateurs Chromium** (Edge, Brave, Opera…) : `manifest.json`.
+- **Firefox** (142 et plus) : `manifest.firefox.json`.
+
+Une seule base de code : les deux versions partagent `popup.html`, `css/`, `js/`, `assets/` et `src/`.
+Seul le manifeste change. Voir [BUILD.md](BUILD.md) pour construire, tester et publier.
+
+Les réglages exportés au format JSON (`Exporter` / `Importer`) sont **identiques et interchangeables**
+entre les deux navigateurs.
+
 ## État Actuel - Version Stable
 
 Cette section sert de point de référence pour une version où toutes les fonctionnalités implémentées sont stables et fonctionnelles.
 
 ### Fonctionnalités Implémentées :
 
-*   **Navigation par Onglets :** La navigation entre les catégories "Vision", "Lecture", "Mobilité" et "Cognitive" est pleinement fonctionnelle.
+*   **Navigation par Onglets :** La navigation entre les catégories "Vision", "Lecture", "Lecture adaptée", "Mobilité" et "Cognitive" est pleinement fonctionnelle.
+
+*   **Catégorie Lecture adaptée :**
+    *   **Lignes colorées — fond :** une ligne sur deux reçoit une couleur de fond, avec deux couleurs au choix et une opacité réglable. Les lignes sont celles réellement dessinées par le navigateur : le réglage fonctionne sur n'importe quel site, même sans balisage particulier.
+    *   **Lignes colorées — texte :** le texte lui-même est coloré une ligne sur deux, avec deux couleurs au choix.
+    *   Les deux modes peuvent être activés simultanément.
 
 *   **Catégorie Vision :**
     *   **Taille du texte :** Le slider et les boutons `A-`/`A+` fonctionnent et modifient la taille de la police sur la page.
@@ -98,3 +114,32 @@ Cette section détaille les ajouts majeurs depuis la version 2.0.0.
     *   **Liens d'évitement :** La fonctionnalité est maintenant pleinement implémentée, ajoutant un lien "Aller au contenu principal".
     *   **Navigation au clavier (curseur) :** Ajout d'un nouveau toggle pour activer le "Caret Browsing".
     *   **Exclusion Mutuelle :** La "Navigation au clavier" et les "Liens d'évitement" sont désormais mutuellement exclusifs pour éviter les conflits de navigation.
+
+---
+
+## Licence
+
+Ce projet est distribué sous **Mozilla Public License 2.0** (MPL-2.0).
+Texte complet : [`LICENSE`](LICENSE) — référence : <https://mozilla.org/MPL/2.0/>
+
+En pratique : l'extension peut être utilisée, étudiée, modifiée et redistribuée, y compris
+dans un cadre scolaire ou associatif. Si un fichier du projet est modifié, ce fichier
+modifié reste sous MPL 2.0 ; les autres fichiers de votre propre projet ne sont pas
+concernés. La licence vaut pour les deux versions, Chrome et Firefox.
+
+## Crédits et polices
+
+Les polices de `assets/fonts/` conservent leurs licences d'origine ; elles ne sont pas
+couvertes par la MPL 2.0 :
+
+| Famille | Licence |
+|---|---|
+| Andika, Atkinson Hyperlegible, Lexend, OpenDyslexic | SIL Open Font License 1.1 |
+| Luciole | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Ubuntu | Ubuntu Font Licence 1.0 |
+
+Concepteurs, publics visés et liens de téléchargement : [`assets/fonts/readme.md`](assets/fonts/readme.md).
+
+La famille « Système » (Arial, Comic Sans MS, Verdana, Calibri, Trebuchet MS) est appliquée
+par son nom : elle s'appuie sur les typographies installées sur le poste de l'utilisateur,
+celles que le système scolaire français emploie couramment pour accompagner les élèves dys.

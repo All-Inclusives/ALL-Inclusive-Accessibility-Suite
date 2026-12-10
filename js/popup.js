@@ -1,3 +1,7 @@
+// Namespace d'API compatible Chrome / Firefox (voir js/background.js).
+// `api` pour tout appel attendu avec `await`, `chrome` pour les callbacks.
+const api = globalThis.browser ?? chrome;
+
 class AccessibilityPopup {
     constructor() {
         this.isTtsEnabled = false;
@@ -13,6 +17,7 @@ class AccessibilityPopup {
         this.loadTtsState();
         await this.loadExtensionState();
         this.setupEventListeners();
+        this.setupLineStripesListeners();
         this.setDirtyState(false); // Assure que le bouton est propre au démarrage
         this.updateUI();
     }
@@ -21,10 +26,38 @@ class AccessibilityPopup {
         console.log('loadSettings called.');
         return new Promise((resolve) => {
             chrome.storage.sync.get(['accessibilitySettings'], (result) => {
-                this.currentSettings = result.accessibilitySettings || this.getDefaultSettings();
+                // Fusion avec les valeurs par défaut : un stockage antérieur à
+                // l'ajout d'un réglage reste valide et ne casse pas l'interface.
+                this.currentSettings = this.mergeWithDefaults(result.accessibilitySettings || {});
                 resolve();
             });
         });
+    }
+
+    /**
+     * Fusionne en profondeur un objet de réglages avec les valeurs par défaut.
+     * Les clés inconnues sont conservées, les clés absentes prennent la valeur
+     * par défaut. Garantit qu'un JSON exporté par une version antérieure reste
+     * interopérable, dans les deux navigateurs.
+     */
+    mergeWithDefaults(enregistres) {
+        const fusionner = (defaut, source) => {
+            if (source === null || typeof source !== 'object' || Array.isArray(source)) return defaut;
+            const resultat = { ...defaut };
+            for (const cle of Object.keys(source)) {
+                const valeur = source[cle];
+                if (valeur === undefined) continue;
+                const base = defaut ? defaut[cle] : undefined;
+                if (base && typeof base === 'object' && !Array.isArray(base) &&
+                    valeur && typeof valeur === 'object' && !Array.isArray(valeur)) {
+                    resultat[cle] = fusionner(base, valeur);
+                } else {
+                    resultat[cle] = valeur;
+                }
+            }
+            return resultat;
+        };
+        return fusionner(this.getDefaultSettings(), enregistres);
     }
 
     async loadTtsState() {
@@ -57,6 +90,7 @@ class AccessibilityPopup {
 
     getDefaultSettings() {
         return {
+            schemaVersion: 2,
             vision: {
                 fontSize: 1,
                 contrast: 'normal',
@@ -92,6 +126,12 @@ class AccessibilityPopup {
                 stopAnimations: false,
                 simplifyLayout: false,
                 hideImages: false
+            },
+            adapted: {
+                lineStripes: {
+                    background: { enabled: false, colorA: '#FFF1BF', colorB: '#E4EEFB', opacity: 0.85 },
+                    text: { enabled: false, colorA: '#1F2933', colorB: '#7A2E00' }
+                }
             }
         };
     }
@@ -243,7 +283,7 @@ class AccessibilityPopup {
 
     async toggleExtension(isEnabled) {
         this.isExtensionEnabled = isEnabled;
-        await chrome.storage.local.set({ isExtensionEnabled: this.isExtensionEnabled });
+        await api.storage.local.set({ isExtensionEnabled: this.isExtensionEnabled });
 
         // Envoyer le message au script de contenu
         await this.sendMessageToContentScript({
@@ -515,6 +555,66 @@ class AccessibilityPopup {
         this.applySetting('fontFamily', font);
     }
 
+    /* ------------------------------------------------------------------
+       Lignes alternées (onglet « Lecture adaptée »)
+       ------------------------------------------------------------------ */
+
+    setupLineStripesListeners() {
+        const reglages = () => this.currentSettings.adapted.lineStripes;
+
+        const lierCouleur = (id, cible, cle) => {
+            document.getElementById(id).addEventListener('change', (e) => {
+                cible()[cle] = e.target.value;
+                this.applyLineStripes();
+            });
+        };
+        lierCouleur('lineStripesBgColorA', () => reglages().background, 'colorA');
+        lierCouleur('lineStripesBgColorB', () => reglages().background, 'colorB');
+        lierCouleur('lineStripesTextColorA', () => reglages().text, 'colorA');
+        lierCouleur('lineStripesTextColorB', () => reglages().text, 'colorB');
+
+        document.getElementById('lineStripesBgOpacity').addEventListener('input', (e) => {
+            const valeur = parseFloat(e.target.value);
+            document.getElementById('lineStripesBgOpacityValue').textContent = Math.round(valeur * 100) + ' %';
+            reglages().background.opacity = valeur;
+            this.applyLineStripesDiffere();
+        });
+    }
+
+    /** Envoie tout le bloc « lignes alternées » et l'enregistre. */
+    async applyLineStripes() {
+        // On enregistre d'abord : la persistance ne doit pas dépendre de la
+        // présence d'un script de contenu dans l'onglet actif.
+        await this.saveSettings();
+        this.sendMessageToContentScript({
+            action: 'applySetting',
+            setting: 'lineStripes',
+            value: this.currentSettings.adapted.lineStripes
+        });
+    }
+
+    /** Version amortie pour le curseur d'opacité (évite un message par pixel). */
+    applyLineStripesDiffere() {
+        clearTimeout(this._lineStripesEnvoi);
+        this._lineStripesEnvoi = setTimeout(() => this.applyLineStripes(), 180);
+    }
+
+    updateLineStripesUI() {
+        const ls = this.currentSettings.adapted.lineStripes;
+        const bg = ls.background;
+        const tx = ls.text;
+
+        document.getElementById('lineStripesBg').checked = !!bg.enabled;
+        document.getElementById('lineStripesBgColorA').value = bg.colorA;
+        document.getElementById('lineStripesBgColorB').value = bg.colorB;
+        document.getElementById('lineStripesBgOpacity').value = bg.opacity;
+        document.getElementById('lineStripesBgOpacityValue').textContent = Math.round(bg.opacity * 100) + ' %';
+
+        document.getElementById('lineStripesText').checked = !!tx.enabled;
+        document.getElementById('lineStripesTextColorA').value = tx.colorA;
+        document.getElementById('lineStripesTextColorB').value = tx.colorB;
+    }
+
     setDirtyState(isDirty) {
         this.isDirty = isDirty;
         const applyBtn = document.getElementById('applyAll');
@@ -655,7 +755,9 @@ class AccessibilityPopup {
             'caretBrowsing': 'mobility.caretBrowsing',
             'stopAnimations': 'cognitive.stopAnimations',
             'simplifyLayout': 'cognitive.simplifyLayout',
-            'hideImages': 'cognitive.hideImages'
+            'hideImages': 'cognitive.hideImages',
+            'lineStripesBg': 'adapted.lineStripes.background.enabled',
+            'lineStripesText': 'adapted.lineStripes.text.enabled'
         };
 
         const settingPath = settingMap[settingId];
@@ -677,6 +779,12 @@ class AccessibilityPopup {
                 }
             }
 
+            // Les lignes alternées s'envoient en un seul bloc de réglages.
+            if (settingId === 'lineStripesBg' || settingId === 'lineStripesText') {
+                this.applyLineStripes();
+                return;
+            }
+
             // Applique le changement immédiatement
             this.applySetting(settingId, isEnabled);
         }
@@ -684,14 +792,16 @@ class AccessibilityPopup {
 
     exportSettings() {
         console.log('Exporting settings...');
-        // Utilise une copie profonde de currentSettings pour plus de sécurité
-        const settingsToExport = JSON.stringify(this.currentSettings, null, 2);
+        // Le fichier porte le numéro de schéma : l'import peut ainsi faire évoluer
+        // les anciens fichiers sans perdre de réglages, sur les deux navigateurs.
+        const aExporter = { ...this.currentSettings, schemaVersion: 2 };
+        const settingsToExport = JSON.stringify(aExporter, null, 2);
         const blob = new Blob([settingsToExport], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
 
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'all-inclusive-settings.json';
+        a.download = 'AIAS-Réglages.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -714,7 +824,7 @@ class AccessibilityPopup {
 
                 // Une validation de base pourrait être ajoutée ici pour vérifier la structure du fichier
 
-                this.currentSettings = importedSettings;
+                this.currentSettings = this.mergeWithDefaults(importedSettings);
                 await this.saveSettings();
                 this.updateUI();
                 await this.applyAllSettings();
@@ -741,7 +851,7 @@ class AccessibilityPopup {
     }
 
     async sendMessageToContentScript(message) {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const [tab] = await api.tabs.query({ active: true, currentWindow: true });
         console.log('sendMessageToContentScript: Attempting to send message:', message, 'to tab:', tab);
         
         if (!tab || !tab.id) {
@@ -761,7 +871,7 @@ class AccessibilityPopup {
         for (let i = 0; i < MAX_RETRIES; i++) {
             try {
                 // Nous attendons une réponse pour savoir si le script de contenu est prêt
-                const response = await chrome.tabs.sendMessage(tab.id, message);
+                const response = await api.tabs.sendMessage(tab.id, message);
                 console.log('sendMessageToContentScript: Message sent successfully to content script. Response:', response);
                 return true; // Le message a été envoyé avec succès
             } catch (error) {
@@ -833,6 +943,7 @@ class AccessibilityPopup {
         console.log('updateUI called.');
         // Met à jour l'interface utilisateur avec les paramètres actuels
         const settings = this.currentSettings;
+        this.updateLineStripesUI();
 
         // Taille de police
         document.getElementById('fontSizeSlider').value = settings.vision.fontSize;
