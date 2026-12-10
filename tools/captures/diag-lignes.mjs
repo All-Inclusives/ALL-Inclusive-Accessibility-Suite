@@ -14,6 +14,7 @@ const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PROFILE = path.join(ROOT, 'captures', '.profil-diag');
 const PORT = 9342;
 const PAGE = process.argv[2] || 'https://eduscol.education.gouv.fr/5028/lutter-contre-le-harcelement-entre-eleves';
+const MODE = process.argv[3] === 'texte' ? 'texte' : 'fond';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function connect(url) {
@@ -77,8 +78,8 @@ async function main() {
       mobility: { bigCursor: { enabled: false, color: '#000000', size: 1 }, focusIndicator: { enabled: false, color: '#ED7203', width: 4 }, skipLinks: false, caretBrowsing: false },
       cognitive: { stopAnimations: false, simplifyLayout: false, hideImages: false },
       adapted: { lineStripes: {
-        background: { enabled: true, colorA: '#FFF1BF', colorB: '#E4EEFB', opacity: 0.85 },
-        text: { enabled: false, colorA: '#1F2933', colorB: '#7A2E00' }
+        background: { enabled: MODE === 'fond', colorA: '#FFF1BF', colorB: '#E4EEFB', opacity: 0.85 },
+        text: { enabled: MODE === 'texte', colorA: '#1F2933', colorB: '#7A2E00' }
       } }
     };
 
