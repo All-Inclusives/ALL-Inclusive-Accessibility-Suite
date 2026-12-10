@@ -19,8 +19,8 @@ $manifest = Get-Content (Join-Path $root 'manifest.json') -Raw | ConvertFrom-Jso
 $version = $manifest.version
 
 # Fichiers et dossiers qui ne doivent pas se retrouver dans un paquet.
-$excludeDirs = @('.git', 'dist', 'tools', 'captures', '.github', 'node_modules')
-$excludeFiles = @('manifest.firefox.json', 'BUILD.md', '.gitignore', 'Thumbs.db', '.DS_Store')
+$excludeDirs = @('.git', 'dist', 'tools', 'captures', 'docs', '.github', 'node_modules')
+$excludeFiles = @('manifest.firefox.json', 'BUILD.md', 'TESTER.md', 'Tester.cmd', '.gitignore', 'Thumbs.db', '.DS_Store')
 
 function Copy-Payload {
     param([string]$Destination)

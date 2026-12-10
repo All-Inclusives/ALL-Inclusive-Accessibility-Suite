@@ -42,6 +42,10 @@ Validation du manifeste Firefox :
 npx --yes web-ext lint --source-dir dist/firefox
 ```
 
+Guide pas à pas pour installer l'extension dans les deux navigateurs et tester les
+fonctionnalités : [TESTER.md](TESTER.md). Ou double-clic sur `Tester.cmd`, qui construit les
+paquets et ouvre les bons écrans.
+
 ## Publier sur AMO (addons.mozilla.org)
 
 1. Incrémenter `version` **dans les deux manifestes** (le build bloque sinon).

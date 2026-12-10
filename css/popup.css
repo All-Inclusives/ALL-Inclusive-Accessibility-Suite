@@ -51,14 +51,22 @@
     box-sizing: border-box;
 }
 
+html,
+body {
+    /* 600 px : hauteur maximale d'un popup, identique dans Chrome et Firefox.
+       Sans hauteur bornée, Firefox coupe le bas du panneau sans barre de
+       défilement, ce qui rend le pied de page inaccessible. */
+    height: 600px;
+    max-height: 600px;
+}
+
 body {
     width: 750px; /* Largeur de la fenêtre du popup */
-    min-height: 750px; /* Augmentation de la hauteur minimale pour un popup plus grand */
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     font-size: 14px;
     background: var(--light-bg);
     color: #333;
-    overflow: hidden; /* Empêche TOUTES les barres de défilement sur le body */
+    overflow: hidden; /* Le défilement est confié à .popup-content */
 }
 
 .accessibility-popup {
@@ -216,6 +224,7 @@ body {
 /* Contenu principal */
 .popup-content {
     flex: 1;
+    min-height: 0; /* Indispensable : permet au contenu de rétrécir et de défiler */
     overflow-y: auto; /* Permet le défilement si le contenu dépasse */
     background: rgb(255, 255, 255);
     display: flex; /* Ajouté pour que l'enfant flex prenne toute la hauteur */

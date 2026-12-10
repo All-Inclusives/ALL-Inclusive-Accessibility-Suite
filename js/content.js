@@ -5,22 +5,17 @@ class ContentScriptApp {
         console.log("ContentScriptApp constructor called.");
         this.currentAppliedSettings = {};
         this._activeDynamicStyles = {}; // Initialise ici, avant _initializeDynamicStyles()
+        this._styleElements = new Map(); // Un <style> par fonctionnalité
         this.readingGuideMouseMoveHandler = null; // Gestionnaire pour le guide de lecture
         this._initializeDynamicStyles();
     }
 
     _initializeDynamicStyles() {
         console.log("ContentScriptApp: _initializeDynamicStyles called.");
-        let styleTag = document.getElementById('all-inclusive-accessibility-dynamic-styles');
-        if (!styleTag) {
-            styleTag = document.createElement('style');
-            styleTag.id = 'all-inclusive-accessibility-dynamic-styles';
-            document.head.appendChild(styleTag);
-            console.log("ContentScriptApp: Injected new dynamic style tag.");
-        } else {
-            console.log("ContentScriptApp: Re-using existing dynamic style tag.");
-        }
-        this.dynamicStyleTag = styleTag;
+        // Une feuille unique était utilisée auparavant : on la retire au profit
+        // d'un <style> par réglage (voir _styleElementPour).
+        const ancienneFeuille = document.getElementById('all-inclusive-accessibility-dynamic-styles');
+        if (ancienneFeuille) ancienneFeuille.remove();
         this._injectFontFaces(); // Injecte les déclarations de polices à l'initialisation
     }
 
@@ -69,21 +64,50 @@ class ContentScriptApp {
     }
 
     _updateDynamicStyle(id, cssRule) {
-        console.log(`ContentScriptApp: Updating dynamic style for ID: ${id}. Rule: ${cssRule}`);
+        const element = this._styleElementPour(id);
+        if (this._activeDynamicStyles[id] === cssRule && element.textContent === cssRule) return;
         this._activeDynamicStyles[id] = cssRule;
-        this._rebuildDynamicStyles();
+        if (element.textContent !== cssRule) element.textContent = cssRule;
     }
 
     _removeDynamicStyle(id) {
         console.log(`ContentScriptApp: Removing dynamic style for ID: ${id}`);
         delete this._activeDynamicStyles[id];
-        this._rebuildDynamicStyles();
+        const element = this._styleElements.get(id) || document.getElementById('aias-style-' + id);
+        if (element) element.remove();
+        this._styleElements.delete(id);
+    }
+
+    /**
+     * Un <style> par fonctionnalité. Modifier la taille du texte ne réécrit donc
+     * plus la feuille entière : la règle de filtre n'est plus reconstruite à
+     * chaque réglage, ce qui supprimait le clignotement observé dans Firefox.
+     */
+    _styleElementPour(id) {
+        let element = this._styleElements.get(id);
+        if (element && element.isConnected) return element;
+        element = document.getElementById('aias-style-' + id);
+        if (!element) {
+            element = document.createElement('style');
+            element.id = 'aias-style-' + id;
+            document.head.appendChild(element);
+        }
+        this._styleElements.set(id, element);
+        return element;
     }
 
     _rebuildDynamicStyles() {
-        if (this.dynamicStyleTag) {
-            this.dynamicStyleTag.textContent = Object.values(this._activeDynamicStyles).join('\n');
-            console.log("ContentScriptApp: Dynamic styles rebuilt. Current styles:", this.dynamicStyleTag.textContent);
+        for (const [id, cssRule] of Object.entries(this._activeDynamicStyles)) {
+            const element = this._styleElementPour(id);
+            if (element.textContent !== cssRule) element.textContent = cssRule;
+        }
+        // Supprime les feuilles orphelines (après une réinitialisation).
+        for (const element of document.querySelectorAll('style[id^="aias-style-"]')) {
+            const id = element.id.slice('aias-style-'.length);
+            if (!(id in this._activeDynamicStyles)) element.remove();
+        }
+        for (const id of [...this._styleElements.keys()]) {
+            if (!(id in this._activeDynamicStyles)) this._styleElements.delete(id);
         }
     }
 
